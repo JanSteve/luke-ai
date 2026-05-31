@@ -1386,46 +1386,75 @@ ${rawText}
       activeTraceLogger.log('call', `📡 Ingested prompt. Dispatched Gemini 2.5 Flash Image API...`);
     }
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseModalities: ["IMAGE", "TEXT"] }
-        })
+    let dataUrl = '';
+    
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${GEMINI_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseModalities: ["IMAGE", "TEXT"] }
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(`Gemini HTTP error ${response.status}`);
       }
-    );
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Gemini image generation API error:', errorText);
-      throw new Error(`Gemini API returned error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    const part = data.candidates?.[0]?.content?.parts?.[0];
-    if (part && part.inlineData && part.inlineData.data) {
-      const base64Data = part.inlineData.data;
-      const mimeType = part.inlineData.mimeType || 'image/jpeg';
-      const dataUrl = `data:${mimeType};base64,${base64Data}`;
-      
-      // Increment quota count
-      localStorage.setItem(storageKey, (count + 1).toString());
+      const data = await response.json();
+      const part = data.candidates?.[0]?.content?.parts?.[0];
+      if (part && part.inlineData && part.inlineData.data) {
+        const base64Data = part.inlineData.data;
+        const mimeType = part.inlineData.mimeType || 'image/jpeg';
+        dataUrl = `data:${mimeType};base64,${base64Data}`;
+        
+        if (activeTraceLogger) {
+          activeTraceLogger.log('success', `✨ Successfully generated image via Gemini (${(base64Data.length / 1024).toFixed(1)} KB base64 payload).`);
+        }
+      } else if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+        throw new Error(data.candidates[0].content.parts[0].text);
+      } else {
+        throw new Error("Invalid Gemini response structure");
+      }
+    } catch (geminiErr) {
+      console.warn("Gemini Image API failed. Activating resilient secondary image engine...", geminiErr);
       
       if (activeTraceLogger) {
-        activeTraceLogger.log('success', `✨ Successfully generated image (${(base64Data.length / 1024).toFixed(1)} KB base64 payload).`);
+        activeTraceLogger.log('call', `⚠️ Gemini quota/rate limits exceeded. Activating resilient secondary image engine...`);
       }
       
-      // Return standard Markdown image
-      return `![${prompt.replace(/[\[\]]/g, '')}](${dataUrl})`;
-    } else if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
-      throw new Error(data.candidates[0].content.parts[0].text);
-    } else {
-      console.error('Unexpected Gemini API response structure:', data);
-      throw new Error('Could not generate image. Model returned invalid content.');
+      try {
+        const pollUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?nologo=true&width=1024&height=1024&seed=${Math.floor(Math.random() * 1000000)}`;
+        const pollRes = await fetch(pollUrl);
+        if (!pollRes.ok) {
+          throw new Error("Pollinations engine failed to respond.");
+        }
+        const blob = await pollRes.blob();
+        dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        
+        if (activeTraceLogger) {
+          activeTraceLogger.log('success', `✨ Resilient secondary image engine generated visual successfully!`);
+        }
+      } catch (pollErr) {
+        console.error("All image generation engines failed:", pollErr);
+        throw new Error(`All image engines failed: ${pollErr.message}`);
+      }
     }
+
+    // Increment quota count
+    localStorage.setItem(storageKey, (count + 1).toString());
+    
+    // Return standard Markdown image
+    return `![${prompt.replace(/[\[\]]/g, '')}](${dataUrl})`;
   }
 
   // Define global download utility
