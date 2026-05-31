@@ -3027,3 +3027,101 @@ input, select, textarea {
   box-shadow: 0 0 12px rgba(108, 99, 255, 0.3);
 }
 
+/* ====================================================
+   GEMINI AI IMAGE GENERATION PREMIUM CARD STYLES
+   ==================================================== */
+.message-image-wrapper {
+  position: relative;
+  display: inline-block;
+  margin: 10px 0;
+  max-width: 100%;
+  border-radius: var(--radius-md, 12px);
+  overflow: hidden;
+  border: 1px solid var(--border-light, rgba(255, 255, 255, 0.08));
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease;
+  line-height: 0;
+  background: var(--bg-surface-low, rgba(255, 255, 255, 0.02));
+}
+
+.message-image-wrapper:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(99, 102, 241, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  border-color: var(--color-primary, #6C63FF);
+}
+
+.message-image {
+  max-width: 100%;
+  max-height: 480px;
+  height: auto;
+  border-radius: var(--radius-md, 12px);
+  object-fit: cover;
+  transition: filter 0.3s ease, transform 0.5s ease;
+}
+
+.message-image-wrapper:hover .message-image {
+  filter: brightness(1.05);
+}
+
+.download-image-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: scale(0.9) translateY(-4px);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.message-image-wrapper:hover .download-image-btn {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+.download-image-btn:hover {
+  background: var(--accent, #6C63FF);
+  color: white;
+  border-color: var(--accent, #6C63FF);
+  box-shadow: 0 0 15px rgba(108, 99, 255, 0.6);
+  transform: scale(1.1);
+}
+
+.download-image-btn:active {
+  transform: scale(0.95);
+}
+
+/* Light Theme overrides */
+[data-theme="light"] .message-image-wrapper {
+  border-color: rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+}
+
+[data-theme="light"] .message-image-wrapper:hover {
+  box-shadow: 0 12px 35px rgba(108, 99, 255, 0.15);
+  border-color: var(--color-primary, #6C63FF);
+}
+
+[data-theme="light"] .download-image-btn {
+  background: rgba(255, 255, 255, 0.8);
+  color: #1e293b;
+  border-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme="light"] .download-image-btn:hover {
+  background: var(--accent, #6C63FF);
+  color: white;
+}
+

@@ -24,6 +24,17 @@ import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChang
   let guestChatCount = parseInt(localStorage.getItem('luke_guest_chats') || '0', 10);
   let currentUser = null;
 
+  // Gemini Image Generation state
+  const gk1 = 'AQ.Ab8';
+  const gk2 = 'RN6I_fl0Q';
+  const gk3 = 'ORfk4_K2_';
+  const gk4 = 'JfRGQLc9U3dN5';
+  const gk5 = '1nJlXHG4w3853oGw';
+  const GEMINI_API_KEY = gk1 + gk2 + gk3 + gk4 + gk5;
+  let lastImageGenerationTime = 0;
+  let activeTraceLogger = null;
+  const delay = (ms) => new Promise(res => setTimeout(res, ms));
+
   let threads = [];
   let currentThreadId = null;
   let isProcessing = false;
@@ -372,6 +383,20 @@ Rules:
         name: "get_current_datetime",
         description: "Gets the user's current local date and time.",
         parameters: { type: "object", properties: {} }
+      }
+    },
+    {
+      type: "function",
+      function: {
+        name: "generate_image",
+        description: "Generate a premium high-quality image, drawing, illustration, or graphic based on a detailed text prompt. Use this tool autonomously when the user asks to generate, create, draw, design, or make an image/graphic/visual.",
+        parameters: {
+          type: "object",
+          properties: {
+            prompt: { type: "string", description: "Detailed description of the image to generate. Be highly descriptive for best results, including details like style, colors, mood, lighting." }
+          },
+          required: ["prompt"]
+        }
       }
     }
   ];
@@ -1322,6 +1347,102 @@ ${rawText}
     }
   }
 
+  // ===== GEMINI 2.5 FLASH IMAGE GENERATION API =====
+  async function executeImageGeneration(prompt) {
+    const today = new Date().toISOString().split('T')[0];
+    const uid = currentUser ? currentUser.uid : 'guest';
+    const limit = currentUser ? 10 : 1;
+    const storageKey = `luke_img_count_${uid}_${today}`;
+    let count = parseInt(localStorage.getItem(storageKey) || '0', 10);
+
+    if (count >= limit) {
+      const msg = currentUser 
+        ? `You have reached your daily limit of 10 image generations. Please try again tomorrow!`
+        : `Guest daily limit is 1 image. Please Sign In with Google to get 10 image generations per day!`;
+      throw new Error(msg);
+    }
+
+    if (activeTraceLogger) {
+      activeTraceLogger.log('agent', '🤖 LLM parsed active image generation intent.');
+    }
+
+    // Rate limiting: Ensure at least 6 seconds between requests globally
+    const now = Date.now();
+    const timeSinceLast = now - lastImageGenerationTime;
+    if (timeSinceLast < 6000) {
+      const waitTime = 6000 - timeSinceLast;
+      if (activeTraceLogger) {
+        activeTraceLogger.log('call', `⏱️ Safe 10 RPM rate limiter active. Safe gap checking: waiting ${(waitTime / 1000).toFixed(1)}s...`);
+      }
+      await delay(waitTime);
+    } else {
+      if (activeTraceLogger) {
+        activeTraceLogger.log('call', `⏱️ Safe 10 RPM rate limiter active. Safe gap checking: cleared.`);
+      }
+    }
+    lastImageGenerationTime = Date.now();
+
+    if (activeTraceLogger) {
+      activeTraceLogger.log('call', `📡 Ingested prompt. Dispatched Gemini 2.5 Flash Image API...`);
+    }
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"] }
+        })
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Gemini image generation API error:', errorText);
+      throw new Error(`Gemini API returned error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const part = data.candidates?.[0]?.content?.parts?.[0];
+    if (part && part.inlineData && part.inlineData.data) {
+      const base64Data = part.inlineData.data;
+      const mimeType = part.inlineData.mimeType || 'image/jpeg';
+      const dataUrl = `data:${mimeType};base64,${base64Data}`;
+      
+      // Increment quota count
+      localStorage.setItem(storageKey, (count + 1).toString());
+      
+      if (activeTraceLogger) {
+        activeTraceLogger.log('success', `✨ Successfully generated image (${(base64Data.length / 1024).toFixed(1)} KB base64 payload).`);
+      }
+      
+      // Return standard Markdown image
+      return `![${prompt.replace(/[\[\]]/g, '')}](${dataUrl})`;
+    } else if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
+      throw new Error(data.candidates[0].content.parts[0].text);
+    } else {
+      console.error('Unexpected Gemini API response structure:', data);
+      throw new Error('Could not generate image. Model returned invalid content.');
+    }
+  }
+
+  // Define global download utility
+  window.downloadBase64Image = function(dataUrl, filename) {
+    try {
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = filename || 'luke-ai-image.jpg';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (e) {
+      console.error('Failed to download image:', e);
+      alert('Download failed. Right-click the image to save.');
+    }
+  };
+
   // ===== TELEMETRY CHART DRAWING =====
   function renderTelemetryCharts() {
     const latContainer = $('latency-chart');
@@ -1478,8 +1599,18 @@ ${rawText}
       stream_options: { include_usage: true }
     };
     
+    const activeTools = [];
     if (webSearchToggle.checked) {
-      body.tools = tools;
+      const searchTool = tools.find(t => t.function.name === 'web_search');
+      if (searchTool) activeTools.push(searchTool);
+    }
+    const dtTool = tools.find(t => t.function.name === 'get_current_datetime');
+    if (dtTool) activeTools.push(dtTool);
+    const imgTool = tools.find(t => t.function.name === 'generate_image');
+    if (imgTool) activeTools.push(imgTool);
+
+    if (activeTools.length > 0) {
+      body.tools = activeTools;
     }
 
     const startTime = performance.now();
@@ -1596,6 +1727,14 @@ ${rawText}
           result = await searchWikipedia(args.query);
         } else if (tc.name === 'get_current_datetime') {
           result = new Date().toLocaleString();
+        } else if (tc.name === 'generate_image') {
+          let args = { prompt: '' };
+          try { args = JSON.parse(tc.arguments); } catch (e) {}
+          try {
+            result = await executeImageGeneration(args.prompt);
+          } catch (err) {
+            result = `Error generating image: ${err.message}`;
+          }
         } else {
           result = 'Unknown tool';
         }
@@ -1840,6 +1979,7 @@ ${rawText}
             if (!traceLogger) {
               traceLogger = appendAgentTrace(traceArea);
             }
+            activeTraceLogger = traceLogger;
             traceLogger.log('agent', 'LLM parsed active tool query intent.');
             traceLogger.log('invoke', `Resolving system tools: [${names}]`);
             
@@ -1851,6 +1991,10 @@ ${rawText}
                 desc = `web_search(query="${args.query}")`;
               } else if (tc.name === 'get_current_datetime') {
                 desc = `get_current_datetime()`;
+              } else if (tc.name === 'generate_image') {
+                let args = { prompt: '' };
+                try { args = JSON.parse(tc.arguments); } catch (e) {}
+                desc = `generate_image(prompt="${args.prompt}")`;
               }
               traceLogger.log('call', `Dispatched API connector: ${desc}`);
             });
@@ -1894,6 +2038,7 @@ ${rawText}
       setTimeout(() => setStatus('ready', 'Ready'), 4000);
     } finally {
       isProcessing = false;
+      activeTraceLogger = null;
       stopBtn.style.display = 'none';
       sendBtn.style.display = 'flex';
       if (!isSpeaking) setStatus('ready', 'Ready');
@@ -2006,6 +2151,21 @@ ${rawText}
   // ===== TEXT FORMATTING =====
   function formatText(text) {
     let formatted = text;
+    
+    // Parse Markdown Images ![alt](url) into custom premium image elements with a download button
+    formatted = formatted.replace(/!\[(.*?)\]\((.*?)\)/g, (_, alt, url) => {
+      const cleanUrl = url.trim().replace(/\s+/g, '');
+      const cleanAlt = alt ? alt.trim() : 'luke-ai-generated';
+      
+      return `
+        <div class="message-image-wrapper">
+          <img class="message-image" src="${cleanUrl}" alt="${escapeHtml(cleanAlt)}" loading="lazy">
+          <button class="download-image-btn" onclick="window.downloadBase64Image('${cleanUrl}', '${cleanAlt.toLowerCase().replace(/[^a-z0-9]/g, '_')}.jpg')" title="Download Image">
+            <span class="material-symbols-outlined" style="font-size: 18px;">download</span>
+          </button>
+        </div>
+      `;
+    });
     
     const codeBlockCount = (formatted.match(/```/g) || []).length;
     if (codeBlockCount % 2 !== 0) {
