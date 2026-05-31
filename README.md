@@ -76,11 +76,14 @@ This is not a wrapper around an API. It's a **deliberate engineering exercise** 
 
 ## ✨ Features
 
-### 🧠 Core AI Engine
+### 🧠 Core AI Engine & Prompt Workspace
 
 | Feature | Description |
 |---|---|
-| **Streaming Inference** | Real-time Server-Sent Events (SSE) streaming from Groq LPU with token-by-token rendering. Watch responses materialize in real-time. |
+| **Comparative Model Arena** | Toggle **Arena Mode** to split the conversation stream into a side-by-side comparative grid, launching parallel, asynchronous SSE streaming inference requests to **Model A** and **Model B** in real time. |
+| **MNC Prompt Preset Suite** | Ingest pre-configured, recruiter-gimmick system persona presets: **Software Architect** (strict clean code), **MNC Technical Recruiter** (behavioral interviews), **Data Analyst** (math tables), and **UX Designer** (UI transitions). |
+| **Prompt Optimizer (Magic Wand)** | Implemented a client-side prompt Improver that expands raw user drafts into a detailed, structured prompt engineering framework (XML delimiters, system constraints) automatically. |
+| **System Instruction Editor** | Custom directives editor modal to directly view, customize, and apply active system prompts to Groq API payloads. |
 | **Multi-Model Selection** | Hot-swap between **Llama 3.3 70B**, **Llama 3.1 8B**, **Mixtral 8x7B**, and **Gemma 2 9B** — each optimized for different speed/quality trade-offs. |
 | **Agentic Tool Calling** | JSON-based function calling with automatic tool execution and result synthesis. The model decides autonomously when to search the web or check the time. |
 | **Context Window Management** | Sliding window of the last 12 messages for optimal context utilization without exceeding token limits. |
