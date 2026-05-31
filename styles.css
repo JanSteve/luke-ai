@@ -2902,3 +2902,128 @@ input, select, textarea {
     display: flex;
   }
 }
+
+/* ====================================================
+   COMPARATIVE MODEL ARENA SIDE-BY-SIDE LAYOUT
+   ==================================================== */
+.arena-split-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.arena-col {
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.arena-col:hover {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.arena-col.model-a-card {
+  border-left: 3px solid #3b82f6; /* Blue indicator */
+}
+
+.arena-col.model-b-card {
+  border-left: 3px solid #10b981; /* Green/emerald indicator */
+}
+
+.arena-col-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.arena-model-name {
+  font-weight: 600;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.arena-model-name.model-a { color: #60a5fa; }
+.arena-model-name.model-b { color: #34d399; }
+
+.arena-telemetry-badge {
+  font-family: var(--font-mono);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 10px;
+}
+
+.arena-col-body {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.arena-col-body .typing-indicator {
+  padding: 10px 0;
+}
+
+@media (max-width: 768px) {
+  .arena-split-container {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+/* ====================================================
+   PROMPT ENGINEERING SUITE & OPTIMIZER BUTTON
+   ==================================================== */
+.prompt-optimize-btn {
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.prompt-optimize-btn:hover {
+  color: #fbbf24 !important; /* Gold */
+  transform: scale(1.18) rotate(15deg);
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.6);
+}
+
+.prompt-optimize-btn:active {
+  transform: scale(0.95);
+}
+
+.settings-action-btn {
+  background: rgba(108, 99, 255, 0.1);
+  border: 1px solid rgba(108, 99, 255, 0.25);
+  border-radius: 8px;
+  color: var(--accent);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.settings-action-btn:hover {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(108, 99, 255, 0.3);
+}
+
