@@ -85,3 +85,37 @@ To target macOS, Windows, iOS, Android, and Web, LUKE AI will employ a unified c
     *   **Desktop (macOS/Windows)**: Bound via **Tauri 2**, allowing the core logic to communicate with Rust bindings for native local file access and system notifications.
     *   **Mobile (iOS/Android)**: Bundled using responsive WebView containers or native wrappers.
     *   **Web**: Run as a secure client-side build accessing the backend API proxy.
+
+---
+
+## 4. AUTHENTICATION & BRAND IDENTITY
+
+To guarantee a unified brand identity across platforms, the system must separate client-controlled authentication UI layouts from native third-party authentication channels, using custom redirect routing.
+
+```text
+       LUKE Client
+     (Vite UI Layer)
+            │
+            ├─► Presents: LUKE Logo, Branding elements
+            ├─► Triggers: Google Authentication
+            │
+            ▼
+     Secure Redirect
+  (Authentication Proxy)
+            │
+            ├─► Masks: Firebase project details (e.g. luke-ai-69270)
+            ├─► Custom Domain: auth.lukeai.com / lukeai.com
+            │
+            ▼
+   Google OAuth Consent
+     (Official Dialog)
+            │
+            ├─► Presents: App Name "LUKE AI" & verified logo
+            └─► Action: Returns secure JWT back to the proxy
+```
+
+### Technical implementation Guideline
+1.  **Proxy domain masking**: Client-side Firebase configurations (such as `authDomain: "luke-ai-69270.firebaseapp.com"`) must be updated in production to use custom branded domains. By setting `authDomain: "auth.lukeai.com"`, browser redirection parameters will display the branded domain instead of the Firebase default subdomain.
+2.  **Secure callback handling**: All post-authentication actions (session retrieval, JWT parsing, IndexedDB session storage initialization) must execute inside a branded, custom loading view that verifies the return code and loads the user workspace cleanly without flashing generic authentication states.
+3.  **Authorized Host boundaries**: The OAuth credentials setup on Google Cloud Console must strictly define authorized Javascript origins and redirect URIs to prevent host hijacking while keeping local dev routes (`http://localhost:5173`) open.
+

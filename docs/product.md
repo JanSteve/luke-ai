@@ -50,3 +50,38 @@ The future platform strategy targets native desktop and mobile application frame
 *   **macOS / Windows**: Native desktop builds via **Tauri 2** to support local filesystem access, background tasks, and low latency.
 *   **iOS / Android**: Responsive mobile applications.
 *   **Web**: Desktop-optimized SaaS dashboard.
+
+---
+
+## 5. AUTHENTICATION & BRAND IDENTITY
+
+LUKE AI must deliver a single cohesive user experience. Internal infrastructure names, Firebase project keys, or implementation details must never be exposed to the user.
+
+### Desired Authentication Flow UX
+The authentication flow must follow this progression:
+```text
+                  LUKE Startup
+                       │
+                       ▼
+      LUKE Branded Onboarding Splash Screen
+           (Logo + "Continue with Google")
+                       │
+                       ▼
+     Official Google OAuth Consent Prompt
+   (Configured with App Name "LUKE AI" & Logo)
+                       │
+                       ▼
+                Return to LUKE
+                       │
+                       ▼
+       LUKE Branded Loading / Init State
+                       │
+                       ▼
+             User Workspace Dashboard
+```
+
+### Brand Presentation Rules
+*   **Legitimate Consent Redirection**: During Google sign-in, do not attempt to recreate or mimic Google's official credentials popups or account selection menus. Allow standard system redirection to occur securely.
+*   **OAuth Brand Alignment**: The Google OAuth Consent display name must be set explicitly to `LUKE AI`, with matching logos and support documentation links, to guarantee a consistent app identity across third-party screens.
+*   **Mask Technical Identifiers**: Remove references to internal project IDs (e.g., `luke-ai-69270`) in browser headers or redirect templates by custom branding client domains.
+
