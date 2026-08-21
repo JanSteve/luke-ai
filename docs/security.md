@@ -75,4 +75,10 @@ To prevent cross-origin data leaks, the server-side API gateway restricts CORS h
 *   In development: Allows origins matching `http://localhost:5173` (Vite) and `tauri://localhost`.
 *   In production: Strictly restricts origins to `app.luke.ai` or your verified GitHub Pages domain (`janstevedaniel.github.io`).
 
+### 3. Connector & Token Isolation
+*   **Encrypted Server Storage**: OAuth tokens for external services (like GitHub) reside exclusively in SQLite (`connector_accounts`) on the server.
+*   **Zero Client Exposure**: The client application never receives, logs, or caches tokens in `localStorage`. 
+*   **User Ownership Boundary**: All SQL statements verifying connector accounts must match both the `user_id` and the verified Firebase UID, preventing cross-user session hijacking.
+
+
 

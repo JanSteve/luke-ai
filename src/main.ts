@@ -102,32 +102,41 @@ const DOM = {
   // Quick Actions
   actionChips: document.querySelectorAll(".action-chip"),
 
-  // ====================================================
   // PHASE 3 DOM INJECTIONS
-  // ====================================================
   chatProjectBadge: document.getElementById("chat-project-badge") as HTMLSpanElement,
   btnToggleInspector: document.getElementById("btn-toggle-inspector") as HTMLButtonElement,
   contextInspectorDrawer: document.getElementById("context-inspector-drawer") as HTMLDivElement,
   
-  // Inspector drawer nodes
   inspectorProjectName: document.getElementById("inspector-project-name") as HTMLDivElement,
   inspectorMemories: document.getElementById("inspector-memories") as HTMLDivElement,
   inspectorChunks: document.getElementById("inspector-chunks") as HTMLDivElement,
   inspectorTokens: document.getElementById("inspector-tokens") as HTMLDivElement,
 
-  // Projects View nodes
   projectNameInput: document.getElementById("project-name-input") as HTMLInputElement,
   btnCreateProject: document.getElementById("btn-create-project") as HTMLButtonElement,
   projectsListContainer: document.getElementById("projects-list-container") as HTMLDivElement,
   activeProjectDetails: document.getElementById("active-project-details") as HTMLDivElement,
 
-  // Library View nodes
   libraryGridContainer: document.getElementById("library-grid-container") as HTMLDivElement,
 
-  // Memory View nodes
   memoryContentInput: document.getElementById("memory-content-input") as HTMLInputElement,
   btnCreateMemory: document.getElementById("btn-create-memory") as HTMLButtonElement,
-  memoriesListContainer: document.getElementById("memories-list-container") as HTMLDivElement
+  memoriesListContainer: document.getElementById("memories-list-container") as HTMLDivElement,
+
+  // PHASE 4 DOM INJECTIONS
+  approvalModalOverlay: document.getElementById("approval-modal-overlay") as HTMLDivElement,
+  approvalToolName: document.getElementById("approval-tool-name") as HTMLDivElement,
+  approvalToolArgs: document.getElementById("approval-tool-args") as HTMLDivElement,
+  btnApprovalDeny: document.getElementById("btn-approval-deny") as HTMLButtonElement,
+  btnApprovalAllow: document.getElementById("btn-approval-allow") as HTMLButtonElement,
+
+  githubStatusBadge: document.getElementById("github-status-badge") as HTMLSpanElement,
+  githubConnectForm: document.getElementById("github-connect-form") as HTMLDivElement,
+  githubConnectedDetails: document.getElementById("github-connected-details") as HTMLDivElement,
+  githubTokenInput: document.getElementById("github-token-input") as HTMLInputElement,
+  btnConnectGithub: document.getElementById("btn-connect-github") as HTMLButtonElement,
+  btnDisconnectGithub: document.getElementById("btn-disconnect-github") as HTMLButtonElement,
+  githubConnectStatus: document.getElementById("github-connect-status") as HTMLDivElement
 };
 
 // ====================================================
@@ -226,7 +235,7 @@ function handleUserAuthenticated(user: User) {
   DOM.authOverlay.classList.add("hidden");
   DOM.appContainer.classList.remove("hidden");
   
-  // Load Phase 3 Workspace Data
+  // Load Phase 3 & 4 Workspace Data
   initWorkspaceData();
 
   navigateToRoute(getRouteFromHash() === "marketing" || getRouteFromHash() === "download" ? "home" : (getRouteFromHash() || "home"));
@@ -253,7 +262,7 @@ function handleGuestMode() {
   DOM.authOverlay.classList.add("hidden");
   DOM.appContainer.classList.remove("hidden");
   
-  // Load Phase 3 Workspace Data
+  // Load Phase 3 & 4 Workspace Data
   initWorkspaceData();
 
   navigateToRoute("home");
@@ -387,13 +396,14 @@ function setupRoutingListeners() {
 }
 
 // ====================================================
-// PHASE 3 INTEGRATED WORKSPACE CONTROLLERS
+// PHASE 3 & 4 INTEGRATED WORKSPACE CONTROLLERS
 // ====================================================
 async function initWorkspaceData() {
   try {
     await loadProjects();
     await loadMemories();
     await loadLibrary();
+    await loadGithubStatus();
   } catch (err) {
     console.error("[Workspace Init Error]:", err);
   }
@@ -465,7 +475,7 @@ function renderProjectsList() {
     
     card.addEventListener("click", (e) => {
       const target = e.target as HTMLElement;
-      if (target.closest(".btn-delete-project")) return; // Don't switch on delete click
+      if (target.closest(".btn-delete-project")) return;
       selectProject(p.id);
     });
 
@@ -589,7 +599,6 @@ async function refreshActiveProjectDetails() {
       const text = instructionsInput.value.trim();
       try {
         await APIService.updateInstructions(state.activeProjectId!, text, state.isGuest);
-        // Update local memory state cache
         const target = state.projects.find(p => p.id === state.activeProjectId);
         if (target) target.instructions = text;
         alert("Instructions saved successfully!");
@@ -819,6 +828,33 @@ function renderLibraryGrid() {
   });
 }
 
+// 4. GitHub Connector status controller
+async function loadGithubStatus() {
+  if (state.isGuest) return;
+  try {
+    const status = await APIService.getGithubStatus(state.isGuest);
+    if (status.connected) {
+      DOM.githubStatusBadge.textContent = "Connected";
+      DOM.githubStatusBadge.style.background = "var(--color-success-glow)";
+      DOM.githubStatusBadge.style.color = "var(--color-success)";
+      DOM.githubStatusBadge.style.border = "1px solid var(--color-success)";
+      
+      DOM.githubConnectForm.classList.add("hidden");
+      DOM.githubConnectedDetails.classList.remove("hidden");
+    } else {
+      DOM.githubStatusBadge.textContent = "Disconnected";
+      DOM.githubStatusBadge.style.background = "var(--bg-surface-low)";
+      DOM.githubStatusBadge.style.color = "var(--text-muted)";
+      DOM.githubStatusBadge.style.border = "1px solid var(--border-medium)";
+      
+      DOM.githubConnectForm.classList.remove("hidden");
+      DOM.githubConnectedDetails.classList.add("hidden");
+    }
+  } catch (err) {
+    console.error("Failed to load GitHub status:", err);
+  }
+}
+
 // ====================================================
 // CHAT INTERACTION & STREAMS
 // ====================================================
@@ -849,12 +885,10 @@ function appendUserMessage(text: string) {
 
 // Context Drawer population helpers
 function renderResolvedContext(context: ResolvedContextData) {
-  // Update tokens
   if (DOM.inspectorTokens) {
     DOM.inspectorTokens.innerHTML = `Prompt tokens: ~${Math.round(context.projectName.length / 4)}<br>Context tokens: ~${context.tokens}`;
   }
   
-  // Update memories
   if (DOM.inspectorMemories) {
     DOM.inspectorMemories.innerHTML = "";
     if (context.memories.length === 0) {
@@ -872,7 +906,6 @@ function renderResolvedContext(context: ResolvedContextData) {
     }
   }
 
-  // Update chunks
   if (DOM.inspectorChunks) {
     DOM.inspectorChunks.innerHTML = "";
     if (context.chunks.length === 0) {
@@ -941,7 +974,6 @@ function simulateAgentExecution(userQuery: string) {
         DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
       },
       onCitations(citationsList: Citation[]) {
-        // Render citations list at bottom of content
         const citContainer = document.createElement("div");
         citContainer.style.marginTop = "12px";
         citContainer.style.borderTop = "1px solid var(--border-light)";
@@ -969,7 +1001,6 @@ function simulateAgentExecution(userQuery: string) {
         DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
       },
       onAsset(asset: GeneratedAsset) {
-        // Render generated image asset
         const assetFrame = document.createElement("div");
         assetFrame.style.marginTop = "12px";
         assetFrame.style.borderRadius = "12px";
@@ -984,7 +1015,6 @@ function simulateAgentExecution(userQuery: string) {
         img.style.display = "block";
         assetFrame.appendChild(img);
         
-        // Control actions
         const controlBar = document.createElement("div");
         controlBar.style.padding = "8px";
         controlBar.style.display = "flex";
@@ -1006,8 +1036,58 @@ function simulateAgentExecution(userQuery: string) {
         assistantBubbleContent.appendChild(assetFrame);
         DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
         
-        // Refresh library assets
         loadLibrary();
+      },
+      onApprovalRequired(payload) {
+        // Halt and display permission approval confirmation card modal
+        if (activityTracker) activityTracker.style.display = "none";
+        
+        if (DOM.approvalModalOverlay) {
+          DOM.approvalModalOverlay.style.display = "flex";
+        }
+        if (DOM.approvalToolName) {
+          DOM.approvalToolName.textContent = payload.toolName;
+        }
+        if (DOM.approvalToolArgs) {
+          DOM.approvalToolArgs.textContent = `Repository: ${payload.arguments.repo}\nTitle: "${payload.arguments.title}"\nAction Type: WRITE`;
+        }
+
+        // Remove previous listeners
+        const newAllow = DOM.btnApprovalAllow.cloneNode(true) as HTMLButtonElement;
+        const newDeny = DOM.btnApprovalDeny.cloneNode(true) as HTMLButtonElement;
+        
+        DOM.btnApprovalAllow.parentNode?.replaceChild(newAllow, DOM.btnApprovalAllow);
+        DOM.btnApprovalDeny.parentNode?.replaceChild(newDeny, DOM.btnApprovalDeny);
+        
+        DOM.btnApprovalAllow = newAllow;
+        DOM.btnApprovalDeny = newDeny;
+
+        DOM.btnApprovalAllow.addEventListener("click", async () => {
+          DOM.approvalModalOverlay.style.display = "none";
+          assistantBubbleContent.textContent = "Authorizing write action...";
+          
+          try {
+            const res = await APIService.approveToolCall(payload.toolCallId, true, payload.toolName, payload.arguments, state.activeProjectId, state.isGuest);
+            assistantBubbleContent.innerHTML = res.content;
+            state.chatHistory.push({ sender: "assistant", content: res.content });
+          } catch (err: any) {
+            assistantBubbleContent.textContent = `Action failed: ${err.message || "Unknown error."}`;
+            assistantBubbleContent.style.color = "var(--color-error)";
+          }
+        });
+
+        DOM.btnApprovalDeny.addEventListener("click", async () => {
+          DOM.approvalModalOverlay.style.display = "none";
+          assistantBubbleContent.textContent = "Cancelling action request...";
+          
+          try {
+            const res = await APIService.approveToolCall(payload.toolCallId, false, payload.toolName, payload.arguments, state.activeProjectId, state.isGuest);
+            assistantBubbleContent.innerHTML = res.content;
+            state.chatHistory.push({ sender: "assistant", content: res.content });
+          } catch (err: any) {
+            assistantBubbleContent.textContent = `Cancellation report failed: ${err.message}`;
+          }
+        });
       },
       onError(errText: string) {
         assistantBubbleContent.textContent = errText;
@@ -1017,10 +1097,11 @@ function simulateAgentExecution(userQuery: string) {
         }
       },
       onComplete() {
-        // Update history cache
-        state.chatHistory.push({ sender: "assistant", content: assistantBubbleContent.textContent || "" });
+        // Update history cache (only if not waiting for approvals)
+        if (!DOM.approvalModalOverlay || DOM.approvalModalOverlay.style.display !== "flex") {
+          state.chatHistory.push({ sender: "assistant", content: assistantBubbleContent.textContent || "" });
+        }
         
-        // Log telemetry timings
         const endTime = performance.now();
         const duration = Math.round(endTime - startTime);
         updateTelemetry(duration);
@@ -1074,12 +1155,10 @@ function setupInteractionListeners() {
     });
   });
 
-  // Toggle developer inspector drawer
   DOM.btnToggleInspector.addEventListener("click", () => {
     DOM.contextInspectorDrawer.classList.toggle("collapsed");
   });
 
-  // Create Project submit
   DOM.btnCreateProject.addEventListener("click", async () => {
     const name = DOM.projectNameInput.value.trim();
     if (name) {
@@ -1094,7 +1173,6 @@ function setupInteractionListeners() {
     }
   });
 
-  // Create Memory submit
   DOM.btnCreateMemory.addEventListener("click", async () => {
     const content = DOM.memoryContentInput.value.trim();
     if (content) {
@@ -1105,6 +1183,41 @@ function setupInteractionListeners() {
       } catch (err: any) {
         alert(err.message || "Failed to save memory.");
       }
+    }
+  });
+
+  // Bind GitHub Connector buttons
+  DOM.btnConnectGithub.addEventListener("click", async () => {
+    const token = DOM.githubTokenInput.value.trim();
+    if (!token) {
+      DOM.githubConnectStatus.textContent = "Please enter a valid GitHub token.";
+      DOM.githubConnectStatus.style.color = "var(--color-error)";
+      return;
+    }
+    
+    DOM.githubConnectStatus.textContent = "Connecting to GitHub...";
+    DOM.githubConnectStatus.style.color = "var(--color-warning)";
+
+    try {
+      const res = await APIService.connectGithub(token, state.isGuest);
+      DOM.githubTokenInput.value = "";
+      DOM.githubConnectStatus.textContent = `Successfully connected as @${res.username}!`;
+      DOM.githubConnectStatus.style.color = "var(--color-success)";
+      await loadGithubStatus();
+    } catch (err: any) {
+      DOM.githubConnectStatus.textContent = err.message || "Failed to authorize connector.";
+      DOM.githubConnectStatus.style.color = "var(--color-error)";
+    }
+  });
+
+  DOM.btnDisconnectGithub.addEventListener("click", async () => {
+    try {
+      await APIService.disconnectGithub(state.isGuest);
+      DOM.githubConnectStatus.textContent = "Disconnected from GitHub.";
+      DOM.githubConnectStatus.style.color = "var(--text-muted)";
+      await loadGithubStatus();
+    } catch (err: any) {
+      alert("Failed to disconnect connector.");
     }
   });
 }

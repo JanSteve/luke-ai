@@ -11,11 +11,11 @@ dotenv.config();
 const PORT = process.env.PORT || 3000;
 const app = express();
 
-// Initialize SQLite database using native node:sqlite
+// Initialize SQLite database
 const db = new DatabaseSync("server/luke.db");
-console.log("[SQLite Database]: Native node:sqlite instance loaded successfully.");
+console.log("[SQLite Database]: Native instance loaded.");
 
-// Initialize Database Schema
+// Schema initialization
 db.exec(`
   CREATE TABLE IF NOT EXISTS projects (
     id TEXT PRIMARY KEY,
@@ -77,6 +77,28 @@ db.exec(`
     type TEXT NOT NULL,
     name TEXT NOT NULL,
     url TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
+  -- Phase 4 Connectors & Audit Logs schema
+  CREATE TABLE IF NOT EXISTS connector_accounts (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    access_token TEXT NOT NULL,
+    scopes TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    UNIQUE(user_id, provider)
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    project_id TEXT,
+    tool_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    permission TEXT NOT NULL,
+    result TEXT NOT NULL,
     created_at INTEGER NOT NULL
   );
 `);
@@ -330,7 +352,259 @@ async function searchWikipedia(query) {
 }
 
 // ====================================================
-// CORE PROJECTS ENDPOINTS
+// PHASE 4: TOOL REGISTRY & RUNTIME ENGINE
+// ====================================================
+
+const ToolRegistry = {
+  tools: new Map(),
+
+  register(tool) {
+    this.tools.set(tool.id, tool);
+  },
+
+  get(id) {
+    return this.tools.get(id);
+  },
+
+  list() {
+    return Array.from(this.tools.values());
+  }
+};
+
+// 1. search_project_documents
+ToolRegistry.register({
+  id: "search_project_documents",
+  name: "Search Project Documents",
+  description: "Scans uploaded document chunks inside the active project workspace.",
+  category: "documents",
+  riskLevel: "low",
+  inputSchema: {
+    type: "object",
+    properties: { query: { type: "string" } },
+    required: ["query"]
+  },
+  async execute(args, context) {
+    if (!context.projectId) throw new Error("No active project selected.");
+    const res = await resolveContext(args.query, context.userId, context.projectId);
+    return res.retrievedChunks;
+  }
+});
+
+// 2. get_project_context
+ToolRegistry.register({
+  id: "get_project_context",
+  name: "Get Project Context",
+  description: "Retrieves active project details, custom instructions, and scoped memory maps.",
+  category: "projects",
+  riskLevel: "low",
+  inputSchema: { type: "object", properties: {} },
+  async execute(args, context) {
+    if (!context.projectId) throw new Error("No active project selected.");
+    const project = db.prepare("SELECT * FROM projects WHERE id = ? AND user_id = ?").get(context.projectId, context.userId);
+    const memories = db.prepare("SELECT * FROM memories WHERE user_id = ? AND (project_id = ? OR project_id IS NULL)").all(context.userId, context.projectId);
+    return { project, memories };
+  }
+});
+
+// 3. search_library
+ToolRegistry.register({
+  id: "search_library",
+  name: "Search Library",
+  description: "Queries files and generated assets saved in the project library catalog.",
+  category: "media",
+  riskLevel: "low",
+  inputSchema: { type: "object", properties: {} },
+  async execute(args, context) {
+    const items = db.prepare("SELECT id, name, type, created_at FROM library WHERE user_id = ? AND (project_id = ? OR project_id IS NULL)").all(context.userId, context.projectId);
+    return items;
+  }
+});
+
+// 4. create_project
+ToolRegistry.register({
+  id: "create_project",
+  name: "Create Project",
+  description: "Initializes a new project workspace container on the server.",
+  category: "projects",
+  riskLevel: "medium",
+  inputSchema: {
+    type: "object",
+    properties: { name: { type: "string" }, instructions: { type: "string" } },
+    required: ["name"]
+  },
+  async execute(args, context) {
+    const id = `proj-${Date.now()}`;
+    db.prepare("INSERT INTO projects (id, user_id, name, instructions, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(id, context.userId, args.name, args.instructions || "", Date.now());
+    return { id, name: args.name };
+  }
+});
+
+// 5. create_memory
+ToolRegistry.register({
+  id: "create_memory",
+  name: "Create Memory",
+  description: "Saves a new explicit user memory string scoped to this workspace.",
+  category: "projects",
+  riskLevel: "medium",
+  inputSchema: {
+    type: "object",
+    properties: { content: { type: "string" } },
+    required: ["content"]
+  },
+  async execute(args, context) {
+    const id = `mem-${Date.now()}`;
+    db.prepare("INSERT INTO memories (id, user_id, project_id, content, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(id, context.userId, context.projectId || null, args.content, Date.now());
+    return { id, content: args.content };
+  }
+});
+
+// 6. github_list_repos (Connector Tool)
+ToolRegistry.register({
+  id: "github_list_repos",
+  name: "List GitHub Repositories",
+  description: "Fetches lists of repositories connected to your GitHub account (READ only).",
+  category: "connectors",
+  riskLevel: "low",
+  inputSchema: { type: "object", properties: {} },
+  async execute(args, context) {
+    const conn = db.prepare("SELECT * FROM connector_accounts WHERE user_id = ? AND provider = 'github'").get(context.userId);
+    if (!conn) throw new Error("GitHub connector is disconnected. Please link your account in the Connectors view first.");
+    
+    const response = await fetch("https://api.github.com/user/repos?per_page=10&sort=updated", {
+      headers: {
+        "Authorization": `Bearer ${conn.access_token}`,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "LUKE-AI"
+      }
+    });
+    if (!response.ok) throw new Error(`GitHub API returned: ${response.status}`);
+    const data = await response.json();
+    return data.map(r => ({ name: r.full_name, url: r.html_url, description: r.description }));
+  }
+});
+
+// 7. github_list_issues (Connector Tool)
+ToolRegistry.register({
+  id: "github_list_issues",
+  name: "List GitHub Issues",
+  description: "Retrieves lists of open issues from a specified GitHub repository (READ only).",
+  category: "connectors",
+  riskLevel: "low",
+  inputSchema: {
+    type: "object",
+    properties: { repo: { type: "string", description: "Format: owner/repo_name" } },
+    required: ["repo"]
+  },
+  async execute(args, context) {
+    const conn = db.prepare("SELECT * FROM connector_accounts WHERE user_id = ? AND provider = 'github'").get(context.userId);
+    if (!conn) throw new Error("GitHub connector is disconnected.");
+    
+    const response = await fetch(`https://api.github.com/repos/${args.repo}/issues?state=open`, {
+      headers: {
+        "Authorization": `Bearer ${conn.access_token}`,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "LUKE-AI"
+      }
+    });
+    if (!response.ok) throw new Error(`GitHub API returned: ${response.status}`);
+    const data = await response.json();
+    return data.map(i => ({ number: i.number, title: i.title, state: i.state, url: i.html_url }));
+  }
+});
+
+// 8. github_create_issue (Connector Tool - MEDIUM RISK)
+ToolRegistry.register({
+  id: "github_create_issue",
+  name: "Create GitHub Issue",
+  description: "Creates a new issue inside a GitHub repository. Requires explicit permission approval.",
+  category: "connectors",
+  riskLevel: "medium",
+  inputSchema: {
+    type: "object",
+    properties: {
+      repo: { type: "string", description: "Format: owner/repo_name" },
+      title: { type: "string" },
+      body: { type: "string" }
+    },
+    required: ["repo", "title"]
+  },
+  async execute(args, context) {
+    const conn = db.prepare("SELECT * FROM connector_accounts WHERE user_id = ? AND provider = 'github'").get(context.userId);
+    if (!conn) throw new Error("GitHub connector is disconnected.");
+    
+    const response = await fetch(`https://api.github.com/repos/${args.repo}/issues`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${conn.access_token}`,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "LUKE-AI",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ title: args.title, body: args.body || "" })
+    });
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new Error(`GitHub API failed: ${response.status} - ${errText}`);
+    }
+    const data = await response.json();
+    return { number: data.number, title: data.title, url: data.html_url, status: "created" };
+  }
+});
+
+// ====================================================
+// CONNECTOR API ENDPOINTS
+// ====================================================
+
+app.get("/api/connectors/github/status", authenticateToken, (req, res) => {
+  const conn = db.prepare("SELECT * FROM connector_accounts WHERE user_id = ? AND provider = 'github'").get(req.user.uid);
+  if (conn) {
+    res.json({ connected: true, scopes: JSON.parse(conn.scopes) });
+  } else {
+    res.json({ connected: false });
+  }
+});
+
+app.post("/api/connectors/github/connect", authenticateToken, async (req, res) => {
+  const { token } = req.body;
+  if (!token) return res.status(400).json({ error: "Missing GitHub PAT token." });
+
+  try {
+    // Validate token against GitHub API
+    const response = await fetch("https://api.github.com/user", {
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "LUKE-AI"
+      }
+    });
+    if (!response.ok) throw new Error("Invalid GitHub token.");
+    const user = await response.json();
+
+    const id = `conn-${Date.now()}`;
+    const scopes = JSON.stringify(["repo", "read:org"]);
+    
+    // Save token securely on the server
+    db.prepare(`
+      INSERT INTO connector_accounts (id, user_id, provider, access_token, scopes, created_at) 
+      VALUES (?, ?, 'github', ?, ?, ?)
+      ON CONFLICT(user_id, provider) DO UPDATE SET access_token=excluded.access_token, created_at=excluded.created_at
+    `).run(id, req.user.uid, token, scopes, Date.now());
+
+    res.json({ success: true, username: user.login });
+  } catch (err) {
+    res.status(401).json({ error: "Failed to connect to GitHub. Verify your Personal Access Token." });
+  }
+});
+
+app.post("/api/connectors/github/disconnect", authenticateToken, (req, res) => {
+  db.prepare("DELETE FROM connector_accounts WHERE user_id = ? AND provider = 'github'").run(req.user.uid);
+  res.json({ success: true });
+});
+
+// ====================================================
+// PROJECTS ENDPOINTS
 // ====================================================
 app.post("/api/projects", authenticateToken, (req, res) => {
   const { name, instructions = "" } = req.body;
@@ -483,14 +757,12 @@ app.delete("/api/library/:id", authenticateToken, (req, res) => {
 });
 
 // ====================================================
-// CHAT COMPLETIONS ENDPOINT (STREAMING SSE WITH CONTEXT)
+// CHAT COMPLETIONS ENDPOINT (STREAMING SSE WITH CONTEXT & TOOLS)
 // ====================================================
 app.post("/api/chat", authenticateToken, async (req, res) => {
   const { prompt, history = [], projectId } = req.body;
 
-  if (!prompt) {
-    return res.status(400).json({ error: "Missing prompt payload." });
-  }
+  if (!prompt) return res.status(400).json({ error: "Missing prompt payload." });
 
   // Enforce project access permission check
   if (projectId) {
@@ -505,19 +777,9 @@ app.post("/api/chat", authenticateToken, async (req, res) => {
 
   // 1. CONTEXT RESOLUTION
   const contextRes = await resolveContext(prompt, req.user.uid, projectId);
-  
-  // Write context parameters back to the client inspector view
-  res.write(`data: ${JSON.stringify({ 
-    type: "context_resolved", 
-    context: {
-      projectName: contextRes.projectName,
-      memories: contextRes.retrievedMemories.map(m => m.content),
-      chunks: contextRes.retrievedChunks.map(c => ({ docName: c.docName, content: c.content, score: c.score })),
-      tokens: contextRes.tokenCountEstimation
-    }
-  })}\n\n`);
+  res.write(`data: ${JSON.stringify({ type: "context_resolved", context: contextRes })}\n\n`);
 
-  // 2. INTENT CLASSIFICATION
+  // 2. INTENT & TOOL DETECTION CLASS-IFIER
   const normalizedPrompt = prompt.toLowerCase().trim();
   let intent = "static";
   
@@ -542,14 +804,81 @@ app.post("/api/chat", authenticateToken, async (req, res) => {
 
   res.write(`data: ${JSON.stringify({ type: "route", intent })}\n\n`);
 
+  // 3. MEDIA GENERATION
   if (intent === "media") {
     res.write(`data: ${JSON.stringify({ type: "status", status: "Selecting image model..." })}\n\n`);
     await handleImageGeneration(prompt, projectId, req.user.uid, res);
     return res.end();
   }
 
+  // 4. CHECK AGENTIC CONNECTORS / INTERNAL TOOLS TRIGGERS
+  // Check if query wants GitHub connector tools
+  if (normalizedPrompt.includes("github") || normalizedPrompt.includes("repo") || normalizedPrompt.includes("issue")) {
+    
+    // Evaluate if user wants list repositories
+    if (normalizedPrompt.includes("repos") || normalizedPrompt.includes("repositories")) {
+      res.write(`data: ${JSON.stringify({ type: "status", status: "Accessing GitHub repositories..." })}\n\n`);
+      
+      const auditId = `aud-${Date.now()}`;
+      db.prepare("INSERT INTO audit_logs (id, user_id, project_id, tool_id, action, permission, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(auditId, req.user.uid, projectId || null, "github_list_repos", "List repos", "external_api_read", "executed_success", Date.now());
+        
+      try {
+        const repoTool = ToolRegistry.get("github_list_repos");
+        const repos = await repoTool.execute({}, { userId: req.user.uid, projectId });
+        res.write(`data: ${JSON.stringify({ type: "token", token: `Here are your recently updated GitHub repositories:\n\n` + repos.map(r => `* [**${r.name}**](${r.url}) - ${r.description || "No description"}`).join("\n") })}\n\n`);
+      } catch (err) {
+        res.write(`data: ${JSON.stringify({ type: "error", error: err.message })}\n\n`);
+      }
+      return res.end();
+    }
+
+    // Evaluate if user wants list issues
+    if (normalizedPrompt.includes("issues")) {
+      const match = prompt.match(/(\w+[\w-]*\/\w+[\w-]*)/); // Extract repo format owner/repo
+      const repo = match ? match[1] : null;
+      
+      if (repo) {
+        res.write(`data: ${JSON.stringify({ type: "status", status: `Fetching issues for ${repo}...` })}\n\n`);
+        const auditId = `aud-${Date.now()}`;
+        db.prepare("INSERT INTO audit_logs (id, user_id, project_id, tool_id, action, permission, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+          .run(auditId, req.user.uid, projectId || null, "github_list_issues", `List issues from ${repo}`, "external_api_read", "executed_success", Date.now());
+
+        try {
+          const issuesTool = ToolRegistry.get("github_list_issues");
+          const issues = await issuesTool.execute({ repo }, { userId: req.user.uid, projectId });
+          const textOut = issues.length === 0 ? "No open issues found." : issues.map(i => `* **#${i.number}** [${i.title}](${i.url}) (${i.state})`).join("\n");
+          res.write(`data: ${JSON.stringify({ type: "token", token: `Open issues in **${repo}**:\n\n` + textOut })}\n\n`);
+        } catch (err) {
+          res.write(`data: ${JSON.stringify({ type: "error", error: err.message })}\n\n`);
+        }
+        return res.end();
+      }
+    }
+
+    // Evaluate if user wants to create an issue (Medium risk - requires approval)
+    if (normalizedPrompt.includes("create") && normalizedPrompt.includes("issue")) {
+      const match = prompt.match(/(\w+[\w-]*\/\w+[\w-]*)/);
+      const repo = match ? match[1] : null;
+      if (repo) {
+        const titleMatch = prompt.match(/title\s+["'](.+?)["']/i) || prompt.match(/named\s+["'](.+?)["']/i);
+        const title = titleMatch ? titleMatch[1] : "LUKE Auto-Generated Issue";
+        
+        // SUSPEND and request client approval
+        const toolCallId = `call-${Date.now()}`;
+        res.write(`data: ${JSON.stringify({ 
+          type: "approval_required", 
+          toolCallId, 
+          toolName: "github_create_issue", 
+          arguments: { repo, title, body: "Generated by LUKE AI operating layer." } 
+        })}\n\n`);
+        return res.end();
+      }
+    }
+  }
+
+  // 5. STANDARD TEXT STREAM OR LIVE SEARCH RESEARCH
   let finalSystemPrompt = "You are LUKE, a helpful and precise personal AI operating layer.";
-  
   if (contextRes.contextText) {
     finalSystemPrompt += `\n\nResolved Context:\n${contextRes.contextText}`;
   }
@@ -590,6 +919,48 @@ ${contextBlocks}`;
 
   await streamOpenRouter(messages, res, citations);
   res.end();
+});
+
+// ====================================================
+// PHASE 4: MULTI-TURN APPROVAL ENDPOINT
+// ====================================================
+app.post("/api/chat/approve", authenticateToken, async (req, res) => {
+  const { toolCallId, approved, toolName, arguments: args, projectId } = req.body;
+  
+  if (!toolCallId || !toolName || args === undefined) {
+    return res.status(400).json({ error: "Missing required approval attributes." });
+  }
+
+  const auditId = `aud-${Date.now()}`;
+  const resultState = approved ? "approved" : "denied";
+  
+  // Log permission response in audit trail
+  db.prepare("INSERT INTO audit_logs (id, user_id, project_id, tool_id, action, permission, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(auditId, req.user.uid, projectId || null, toolName, `Approve tool: ${toolName}`, "external_api_write", resultState, Date.now());
+
+  if (!approved) {
+    return res.json({ 
+      success: false, 
+      content: `LUKE operation denied. The action to create the issue was declined by the user.` 
+    });
+  }
+
+  try {
+    const tool = ToolRegistry.get(toolName);
+    if (!tool) throw new Error("Requested tool not found.");
+    
+    // Execute tool
+    const result = await tool.execute(args, { userId: req.user.uid, projectId });
+    
+    // Return structured tool result metadata to client
+    res.json({
+      success: true,
+      content: `LUKE executed the action successfully.\n\nCreated issue **#${result.number}** in repository [**${args.repo}**](${result.url}).`,
+      toolResult: result
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message || "Failed to execute approved action." });
+  }
 });
 
 // ====================================================
@@ -667,7 +1038,6 @@ async function handleImageGeneration(prompt, projectId, userId, res) {
       createdAt: Date.now()
     };
 
-    // Save generated image asset to project library
     db.prepare("INSERT INTO library (id, user_id, project_id, type, name, url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(assetId, userId, projectId || null, "image", `Image: ${cleanPrompt.substring(0, 30)}`, assetUrl, Date.now());
 
@@ -773,4 +1143,4 @@ if (process.env.NODE_ENV !== "test") {
     console.log(`[LUKE AI Gateway]: Running on port ${PORT}`);
   });
 }
-export { db }; // Export db reference for testing
+export { db, ToolRegistry }; // Export db and tool registry for testing

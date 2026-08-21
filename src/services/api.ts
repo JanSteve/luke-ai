@@ -60,6 +60,7 @@ export interface StreamCallbacks {
   onToken?: (token: string) => void;
   onCitations?: (citations: Citation[]) => void;
   onAsset?: (asset: GeneratedAsset) => void;
+  onApprovalRequired?: (payload: { toolCallId: string; toolName: string; arguments: any }) => void;
   onError?: (error: string) => void;
   onComplete?: () => void;
 }
@@ -207,6 +208,63 @@ export const APIService = {
   },
 
   // ====================================================
+  // CONNECTOR ENDPOINTS
+  // ====================================================
+  async getGithubStatus(isGuest = false): Promise<{ connected: boolean; scopes?: string[] }> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/connectors/github/status`, { headers });
+    if (!res.ok) throw new Error("Failed to get GitHub status.");
+    return res.json();
+  },
+
+  async connectGithub(token: string, isGuest = false): Promise<{ success: boolean; username: string }> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/connectors/github/connect`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ token })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || "Failed to connect GitHub.");
+    }
+    return res.json();
+  },
+
+  async disconnectGithub(isGuest = false): Promise<void> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/connectors/github/disconnect`, {
+      method: "POST",
+      headers
+    });
+    if (!res.ok) throw new Error("Failed to disconnect GitHub.");
+  },
+
+  // ====================================================
+  // MULTI-TURN APPROVAL ENDPOINT
+  // ====================================================
+  async approveToolCall(
+    toolCallId: string,
+    approved: boolean,
+    toolName: string,
+    args: any,
+    projectId: string | null,
+    isGuest = false
+  ): Promise<{ success: boolean; content: string; toolResult?: any }> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/chat/approve`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ toolCallId, approved, toolName, arguments: args, projectId })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || "Action authorization failed on the gateway.");
+    }
+    return res.json();
+  },
+
+  // ====================================================
   // CHAT STREAM ENDPOINT
   // ====================================================
   async streamChat(
@@ -268,6 +326,15 @@ export const APIService = {
                   break;
                 case "asset":
                   if (callbacks.onAsset) callbacks.onAsset(parsed.asset);
+                  break;
+                case "approval_required":
+                  if (callbacks.onApprovalRequired) {
+                    callbacks.onApprovalRequired({
+                      toolCallId: parsed.toolCallId,
+                      toolName: parsed.toolName,
+                      arguments: parsed.arguments
+                    });
+                  }
                   break;
                 case "error":
                   if (callbacks.onError) callbacks.onError(parsed.error);

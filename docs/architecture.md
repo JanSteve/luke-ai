@@ -143,4 +143,15 @@ To decouple external LLM providers and secure sensitive API keys, the system int
 *   **Token Authentication**: The gateway must verify the signature of the incoming JWT (`Authorization: Bearer <token>`) using Google’s public certificate keys, extracting the user’s authenticated UID safely.
 *   **Abuse Prevention**: Introduce server-side IP validation and user session rate-limiting to prevent request exhaustion attacks.
 
+---
+
+## 6. TOOL SYSTEM & CONNECTORS LAYER
+
+LUKE isolates tools (actions) from skills (cognitive workflows) and connectors (external API sessions) to support granular access controls:
+
+*   **Tool Registry**: A central server-side catalog representing executable tasks.
+*   **Connectors**: Bridges that store OAuth sessions and credentials securely.
+*   **Permission Engine**: Validates every tool execution request against the tool's risk level. MEDIUM-risk WRITE actions are suspended, prompting the user for approval.
+
+
 

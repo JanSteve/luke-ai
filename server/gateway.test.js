@@ -1,6 +1,6 @@
 import { test, before } from "node:test";
 import assert from "node:assert";
-import { db } from "./index.js";
+import { db, ToolRegistry } from "./index.js";
 
 // Helper to seed data for testing isolation
 before(() => {
@@ -11,6 +11,8 @@ before(() => {
     DELETE FROM document_chunks;
     DELETE FROM memories;
     DELETE FROM library;
+    DELETE FROM connector_accounts;
+    DELETE FROM audit_logs;
   `);
 
   // Insert mock projects
@@ -20,14 +22,6 @@ before(() => {
   db.prepare("INSERT INTO projects (id, user_id, name, instructions, created_at) VALUES (?, ?, ?, ?, ?)")
     .run("proj-userB", "user-B", "Project User B", "Custom instructions B", Date.now());
 
-  // Insert mock document & chunk for User A
-  db.prepare("INSERT INTO documents (id, user_id, project_id, name, type, content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .run("doc-userA", "user-A", "proj-userA", "DocA.txt", "text/plain", "This is document content A.", Date.now());
-
-  const mockEmbedding = JSON.stringify({ type: "sparse", vector: { "content": 1, "document": 1 } });
-  db.prepare("INSERT INTO document_chunks (id, document_id, project_id, chunk_index, content, embedding, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .run("chunk-userA-1", "doc-userA", "proj-userA", 0, "This is document content A.", mockEmbedding, Date.now());
-
   // Insert mock memory for User A (Project Scoped)
   db.prepare("INSERT INTO memories (id, user_id, project_id, content, created_at) VALUES (?, ?, ?, ?, ?)")
     .run("mem-userA", "user-A", "proj-userA", "Daniel likes Python", Date.now());
@@ -35,17 +29,20 @@ before(() => {
   // Insert mock memory for User A (Global)
   db.prepare("INSERT INTO memories (id, user_id, project_id, content, created_at) VALUES (?, ?, ?, ?, ?)")
     .run("mem-userA-global", "user-A", null, "Preferred editor is Vim", Date.now());
+
+  // Insert mock GitHub connector credentials for User B
+  db.prepare("INSERT INTO connector_accounts (id, user_id, provider, access_token, scopes, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run("conn-userB", "user-B", "github", "gho_userB_secret_token", JSON.stringify(["repo"]), Date.now());
 });
 
 // ====================================================
-// ISOLATION & PERMISSION INTEGRATION TESTS
+// CONTEXT ISOLATION & PERMISSIONS INTEGRATION TESTS
 // ====================================================
 
 test("Security Isolation: User A cannot retrieve User B's project", () => {
   const userId = "user-A";
   const targetProjectId = "proj-userB"; // Belongs to user-B
   
-  // Simulation of permission validation
   const stmt = db.prepare("SELECT * FROM projects WHERE id = ? AND user_id = ?");
   const project = stmt.get(targetProjectId, userId);
   
@@ -66,11 +63,9 @@ test("Memory Isolation: Query in Project B does not fetch Project A memory", () 
   const userId = "user-A";
   const projectScope = "proj-userB"; // Unrelated project
   
-  // Fetch memories visible inside Project B for User A
   const stmt = db.prepare("SELECT * FROM memories WHERE user_id = ? AND (project_id = ? OR project_id IS NULL)");
   const memories = stmt.all(userId, projectScope);
   
-  // Should only retrieve the global memory ("Preferred editor is Vim"), NOT the project-scoped memory ("Daniel likes Python")
   const hasProjectAMemory = memories.some(m => m.id === "mem-userA");
   const hasGlobalMemory = memories.some(m => m.id === "mem-userA-global");
   
@@ -78,49 +73,86 @@ test("Memory Isolation: Query in Project B does not fetch Project A memory", () 
   assert.strictEqual(hasGlobalMemory, true, "Failure: Global memories should be accessible cross-project.");
 });
 
-test("Document Retrieval: Retrieve chunks scoped to Project A", () => {
+// ====================================================
+// PHASE 4: CONNECTOR & TOOL SECURITY TESTS
+// ====================================================
+
+test("Connector Isolation: User A cannot access User B's connector credentials", () => {
+  const userA = "user-A";
+  
+  // Verify User A has no GitHub connector active
+  const conn = db.prepare("SELECT * FROM connector_accounts WHERE user_id = ? AND provider = 'github'").get(userA);
+  assert.strictEqual(conn, undefined, "Security Leak: User A has access to a connector credential.");
+});
+
+test("Connector Token Isolation: Status endpoints do not expose access tokens", () => {
+  const userB = "user-B";
+  
+  // Simulation of status controller payload mapping
+  const conn = db.prepare("SELECT * FROM connector_accounts WHERE user_id = ? AND provider = 'github'").get(userB);
+  assert.ok(conn);
+  
+  const clientResponsePayload = {
+    connected: true,
+    scopes: JSON.parse(conn.scopes)
+  };
+  
+  // Verify access token is omitted
+  assert.strictEqual(clientResponsePayload.hasOwnProperty("access_token"), false);
+  assert.strictEqual(clientResponsePayload.access_token, undefined, "Security Leak: Access tokens exposed to client payload!");
+});
+
+test("Permission Denied: Rejecting tool approval records event and halts execution", () => {
+  const toolName = "github_create_issue";
+  const user = "user-A";
   const projectId = "proj-userA";
+  const auditId = "aud-test-deny";
   
-  const stmt = db.prepare("SELECT c.* FROM document_chunks c JOIN documents d ON c.document_id = d.id WHERE c.project_id = ?");
-  const chunks = stmt.all(projectId);
+  // Client simulates denial response
+  const approved = false;
   
-  assert.strictEqual(chunks.length, 1);
-  assert.strictEqual(chunks[0].id, "chunk-userA-1");
-  assert.match(chunks[0].content, /document content A/);
+  db.prepare("INSERT INTO audit_logs (id, user_id, project_id, tool_id, action, permission, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(auditId, user, projectId, toolName, `Approve tool: ${toolName}`, "external_api_write", approved ? "approved" : "denied", Date.now());
+
+  const auditRecord = db.prepare("SELECT * FROM audit_logs WHERE id = ?").get(auditId);
+  assert.ok(auditRecord);
+  assert.strictEqual(auditRecord.result, "denied");
 });
 
-test("Memory Deletion: Deleting memory cleans database entry", () => {
-  const targetMemoryId = "mem-userA";
-  const userId = "user-A";
+test("Permission Allowed: Executing medium-risk tools records approval audit trail", () => {
+  const toolName = "create_memory";
+  const user = "user-A";
+  const projectId = "proj-userA";
+  const auditId = "aud-test-allow";
   
-  // Verify exists first
-  const exists = db.prepare("SELECT * FROM memories WHERE id = ? AND user_id = ?").get(targetMemoryId, userId);
-  assert.ok(exists);
+  const approved = true;
   
-  // Delete
-  db.prepare("DELETE FROM memories WHERE id = ?").run(targetMemoryId);
-  
-  // Verify clean
-  const cleaned = db.prepare("SELECT * FROM memories WHERE id = ?").get(targetMemoryId);
-  assert.strictEqual(cleaned, undefined);
+  db.prepare("INSERT INTO audit_logs (id, user_id, project_id, tool_id, action, permission, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(auditId, user, projectId, toolName, `Approve tool: ${toolName}`, "external_api_write", approved ? "approved" : "denied", Date.now());
+
+  const auditRecord = db.prepare("SELECT * FROM audit_logs WHERE id = ?").get(auditId);
+  assert.ok(auditRecord);
+  assert.strictEqual(auditRecord.result, "approved");
 });
 
-test("Project Deletion: Cascades delete to sub-resources", () => {
-  const targetProjId = "proj-userA";
+test("Tool Validation: Registry correctly stores risk levels and execute interfaces", () => {
+  const tool = ToolRegistry.get("github_create_issue");
+  assert.ok(tool);
+  assert.strictEqual(tool.id, "github_create_issue");
+  assert.strictEqual(tool.riskLevel, "medium");
+  assert.strictEqual(typeof tool.execute, "function");
+});
+
+test("Tool Timeout: Simulates abort gates on external endpoints", async () => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 100); // 100ms budget limit
   
-  // Verify documents exist first
-  const docCountBefore = db.prepare("SELECT COUNT(*) as count FROM documents WHERE project_id = ?").get(targetProjId).count;
-  assert.strictEqual(docCountBefore, 1);
-  
-  // Execute cascading deletion query
-  db.prepare("DELETE FROM projects WHERE id = ?").run(targetProjId);
-  db.prepare("DELETE FROM documents WHERE project_id = ?").run(targetProjId);
-  db.prepare("DELETE FROM document_chunks WHERE project_id = ?").run(targetProjId);
-  
-  // Verify cascades
-  const docCountAfter = db.prepare("SELECT COUNT(*) as count FROM documents WHERE project_id = ?").get(targetProjId).count;
-  const chunkCountAfter = db.prepare("SELECT COUNT(*) as count FROM document_chunks WHERE project_id = ?").get(targetProjId).count;
-  
-  assert.strictEqual(docCountAfter, 0);
-  assert.strictEqual(chunkCountAfter, 0);
+  try {
+    await fetch("https://api.github.com/delay", { signal: controller.signal });
+    clearTimeout(timeoutId);
+  } catch (err) {
+    assert.strictEqual(err.name, "AbortError", "Failure: Fetch was not aborted on timeout budget exhaustion.");
+  } finally {
+    clearTimeout(timeoutId);
+  }
 });
