@@ -16,7 +16,45 @@ export interface GeneratedAsset {
   createdAt: number;
 }
 
+export interface Project {
+  id: string;
+  name: string;
+  instructions: string;
+  created_at: number;
+}
+
+export interface DocumentInfo {
+  id: string;
+  name: string;
+  type: string;
+  created_at: number;
+}
+
+export interface MemoryInfo {
+  id: string;
+  content: string;
+  project_id: string | null;
+  created_at: number;
+}
+
+export interface LibraryItem {
+  id: string;
+  project_id: string | null;
+  type: string;
+  name: string;
+  url: string;
+  created_at: number;
+}
+
+export interface ResolvedContextData {
+  projectName: string;
+  memories: string[];
+  chunks: Array<{ docName: string; content: string; score: number }>;
+  tokens: number;
+}
+
 export interface StreamCallbacks {
+  onContextResolved?: (context: ResolvedContextData) => void;
   onRoute?: (intent: string) => void;
   onStatus?: (status: string) => void;
   onToken?: (token: string) => void;
@@ -26,43 +64,172 @@ export interface StreamCallbacks {
   onComplete?: () => void;
 }
 
+const SERVER_URL = "http://localhost:3000/api";
+
+async function getHeaders(isGuest = false): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json"
+  };
+  if (isGuest) {
+    headers["x-luke-guest"] = "true";
+  } else {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (idToken) {
+      headers["Authorization"] = `Bearer ${idToken}`;
+    }
+  }
+  return headers;
+}
+
 export const APIService = {
-  /**
-   * Dispatches user query prompt to the secure AI Gateway server, parsing SSE stream in real-time.
-   */
+  // ====================================================
+  // PROJECT ENDPOINTS
+  // ====================================================
+  async getProjects(isGuest = false): Promise<Project[]> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/projects`, { headers });
+    if (!res.ok) throw new Error("Failed to load projects.");
+    return res.json();
+  },
+
+  async createProject(name: string, instructions = "", isGuest = false): Promise<Project> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/projects`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ name, instructions })
+    });
+    if (!res.ok) throw new Error("Failed to create project.");
+    return res.json();
+  },
+
+  async deleteProject(id: string, isGuest = false): Promise<void> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/projects/${id}`, {
+      method: "DELETE",
+      headers
+    });
+    if (!res.ok) throw new Error("Failed to delete project.");
+  },
+
+  async updateInstructions(id: string, instructions: string, isGuest = false): Promise<void> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/projects/${id}/instructions`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ instructions })
+    });
+    if (!res.ok) throw new Error("Failed to update instructions.");
+  },
+
+  // ====================================================
+  // DOCUMENT ENDPOINTS
+  // ====================================================
+  async getDocuments(projectId: string, isGuest = false): Promise<DocumentInfo[]> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/documents?projectId=${projectId}`, { headers });
+    if (!res.ok) throw new Error("Failed to retrieve documents.");
+    return res.json();
+  },
+
+  async uploadDocument(name: string, type: string, content: string, projectId: string, isGuest = false): Promise<DocumentInfo> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/documents`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ name, type, content, projectId })
+    });
+    if (!res.ok) throw new Error("Failed to upload document.");
+    return res.json();
+  },
+
+  async deleteDocument(id: string, isGuest = false): Promise<void> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/documents/${id}`, {
+      method: "DELETE",
+      headers
+    });
+    if (!res.ok) throw new Error("Failed to delete document.");
+  },
+
+  // ====================================================
+  // MEMORY ENDPOINTS
+  // ====================================================
+  async getMemories(projectId?: string, isGuest = false): Promise<MemoryInfo[]> {
+    const headers = await getHeaders(isGuest);
+    const url = projectId ? `${SERVER_URL}/memories?projectId=${projectId}` : `${SERVER_URL}/memories`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error("Failed to load memories.");
+    return res.json();
+  },
+
+  async createMemory(content: string, projectId?: string, isGuest = false): Promise<MemoryInfo> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/memories`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ content, projectId })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || "Failed to save memory.");
+    }
+    return res.json();
+  },
+
+  async deleteMemory(id: string, isGuest = false): Promise<void> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/memories/${id}`, {
+      method: "DELETE",
+      headers
+    });
+    if (!res.ok) throw new Error("Failed to delete memory.");
+  },
+
+  // ====================================================
+  // LIBRARY ENDPOINTS
+  // ====================================================
+  async getLibrary(projectId?: string, isGuest = false): Promise<LibraryItem[]> {
+    const headers = await getHeaders(isGuest);
+    const url = projectId ? `${SERVER_URL}/library?projectId=${projectId}` : `${SERVER_URL}/library`;
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error("Failed to load library.");
+    return res.json();
+  },
+
+  async deleteLibraryItem(id: string, isGuest = false): Promise<void> {
+    const headers = await getHeaders(isGuest);
+    const res = await fetch(`${SERVER_URL}/library/${id}`, {
+      method: "DELETE",
+      headers
+    });
+    if (!res.ok) throw new Error("Failed to delete library item.");
+  },
+
+  // ====================================================
+  // CHAT STREAM ENDPOINT
+  // ====================================================
   async streamChat(
     prompt: string, 
     history: Array<{ sender: string; content: string }>, 
     isGuest: boolean,
+    projectId: string | null,
     callbacks: StreamCallbacks
   ): Promise<void> {
     try {
-      const serverUrl = "http://localhost:3000/api/chat";
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json"
-      };
-
-      if (isGuest) {
-        headers["x-luke-guest"] = "true";
-      } else {
-        const idToken = await auth.currentUser?.getIdToken();
-        if (idToken) {
-          headers["Authorization"] = `Bearer ${idToken}`;
-        }
-      }
-
-      const response = await fetch(serverUrl, {
+      const headers = await getHeaders(isGuest);
+      const res = await fetch(`${SERVER_URL}/chat`, {
         method: "POST",
         headers,
-        body: JSON.stringify({ prompt, history })
+        body: JSON.stringify({ prompt, history, projectId })
       });
 
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new Error(`Server returned status: ${response.status} - ${errText}`);
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Server returned status: ${res.status} - ${errText}`);
       }
 
-      const reader = response.body?.getReader();
+      const reader = res.body?.getReader();
       if (!reader) throw new Error("Response body reader not available.");
 
       const decoder = new TextDecoder();
@@ -84,6 +251,9 @@ export const APIService = {
               const parsed = JSON.parse(dataText);
               
               switch (parsed.type) {
+                case "context_resolved":
+                  if (callbacks.onContextResolved) callbacks.onContextResolved(parsed.context);
+                  break;
                 case "route":
                   if (callbacks.onRoute) callbacks.onRoute(parsed.intent);
                   break;
@@ -104,12 +274,11 @@ export const APIService = {
                   break;
               }
             } catch (e) {
-              // Empty or incomplete JSON
+              // Ignore invalid JSON chunks
             }
           }
         }
       }
-      
       if (callbacks.onComplete) callbacks.onComplete();
     } catch (err: any) {
       console.error("[API Service Error]: Connection failed:", err);

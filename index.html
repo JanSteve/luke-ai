@@ -269,53 +269,84 @@
             </div>
           </div>
         </section>
-        
-        <!-- ==========================================
+               <!-- ==========================================
              VIEW: CHAT
              ========================================== -->
         <section id="view-chat" class="view-container">
-          <div class="chat-container">
-            <div id="chat-history" class="chat-history">
-              <!-- Chat bubbles will be rendered dynamically -->
-              <div class="message-bubble assistant">
-                <div class="message-avatar">L</div>
-                <div class="message-content">
-                  Hello! I am LUKE, your personal AI operating layer. How can I help you today?
+          <div style="display: flex; height: 100%; width: 100%;">
+            <!-- Left side: Chat UI -->
+            <div class="chat-container" style="flex: 1; display: flex; flex-direction: column; position: relative;">
+              <div id="chat-history" class="chat-history">
+                <!-- Chat bubbles will be rendered dynamically -->
+                <div class="message-bubble assistant">
+                  <div class="message-avatar">L</div>
+                  <div class="message-content">
+                    Hello! I am LUKE, your personal AI operating layer. How can I help you today?
+                  </div>
                 </div>
               </div>
-            </div>
-            
-            <!-- Activity Tracker Overlay (Controls simulation) -->
-            <div class="activity-card">
-              <div class="activity-list">
-                <div class="activity-item complete">
-                  <span class="material-symbols-outlined status-icon">check_circle</span>
-                  <span>Understanding intent</span>
-                </div>
-                <div class="activity-item complete">
-                  <span class="material-symbols-outlined status-icon">check_circle</span>
-                  <span>Planning tasks</span>
-                </div>
-                <div class="activity-item running">
-                  <span class="material-symbols-outlined status-icon">sync</span>
-                  <span>Executing agent commands...</span>
+              
+              <!-- Activity Tracker Overlay (Controls simulation) -->
+              <div class="activity-card" style="display: none;">
+                <div class="activity-list">
+                  <div class="activity-item running">
+                    <span class="material-symbols-outlined status-icon">sync</span>
+                    <span id="activity-status-label">Routing intent...</span>
+                  </div>
                 </div>
               </div>
-            </div>
-            
-            <div class="chat-input-wrapper">
-              <div class="main-input-container">
-                <textarea id="chat-textarea" class="main-textarea" placeholder="Send a message..."></textarea>
-                <div class="input-controls">
-                  <div class="input-controls-left">
-                    <button class="control-btn" title="Attach Document (Coming soon)">
-                      <span class="material-symbols-outlined">attach_file</span>
-                      <span>Attach</span>
+              
+              <div class="chat-input-wrapper">
+                <div class="main-input-container">
+                  <textarea id="chat-textarea" class="main-textarea" placeholder="Send a message..."></textarea>
+                  <div class="input-controls">
+                    <div class="input-controls-left" style="display: flex; gap: 8px;">
+                      <button id="btn-toggle-inspector" class="control-btn" title="Toggle Context Inspector">
+                        <span class="material-symbols-outlined">analytics</span>
+                        <span>Inspector</span>
+                      </button>
+                      <span id="chat-project-badge" class="hero-tag" style="font-size: 0.72rem; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; background-color: var(--color-primary-glow); border: 1px solid var(--color-primary-dim);">Global Context</span>
+                    </div>
+                    <button id="chat-send-btn" class="btn-send">
+                      <span>Send</span>
                     </button>
                   </div>
-                  <button id="chat-send-btn" class="btn-send">
-                    <span>Send</span>
-                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right side: Developer Context Inspector Drawer -->
+            <div id="context-inspector-drawer" class="collapsed" style="width: 320px; border-left: 1px solid var(--border-medium); background: var(--bg-surface-low); padding: 20px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;">
+              <h3 style="display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; color: var(--text-title);">
+                <span>Context Inspector</span>
+                <span class="material-symbols-outlined" style="color: var(--color-primary-dim); font-size: 20px;">developer_mode</span>
+              </h3>
+              
+              <div style="font-size: 0.82rem; display: flex; flex-direction: column; gap: 16px;">
+                <div>
+                  <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Active Project</strong>
+                  <div id="inspector-project-name" style="padding: 8px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 6px; font-family: var(--font-mono); color: var(--text-secondary);">None</div>
+                </div>
+                
+                <div>
+                  <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Retrieved Memories</strong>
+                  <div id="inspector-memories" style="display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto;">
+                    <div style="color: var(--text-muted); font-style: italic;">No memories loaded.</div>
+                  </div>
+                </div>
+                
+                <div>
+                  <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Relevant Document Chunks</strong>
+                  <div id="inspector-chunks" style="display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto;">
+                    <div style="color: var(--text-muted); font-style: italic;">No chunks retrieved.</div>
+                  </div>
+                </div>
+
+                <div>
+                  <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Token Budget Estimation</strong>
+                  <div id="inspector-tokens" style="padding: 8px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: 6px; font-family: var(--font-mono); color: var(--text-secondary); line-height: 1.4;">
+                    Prompt: ~0 tokens<br>Context: ~0 tokens
+                  </div>
                 </div>
               </div>
             </div>
@@ -327,25 +358,32 @@
              ========================================== -->
         <section id="view-projects" class="view-container">
           <div class="home-greeting">
-            <h2>Projects</h2>
-            <p>Organize chats, research contexts, and files into workspaces.</p>
+            <h2>Project Workspaces</h2>
+            <p>Organize chats, research contexts, and files into isolated workspaces.</p>
           </div>
-          <div class="mock-grid">
-            <div class="mock-card">
-              <div class="mock-card-meta">Research Workspace</div>
-              <h3>Germany MSc Research</h3>
-              <p>Contains 14 references and academic guidelines on structural engineering programs.</p>
-            </div>
-            <div class="mock-card">
-              <div class="mock-card-meta">Engineering Workspace</div>
-              <h3>LUKE Development</h3>
-              <p>Context directories, interface contracts, and layout configurations for phase updates.</p>
-            </div>
+          
+          <div class="projects-control-bar" style="margin-bottom: 24px; display: flex; gap: 12px; align-items: center; max-width: 600px;">
+            <input type="text" id="project-name-input" placeholder="New Project Name..." style="flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-surface-low); color: var(--text-title); font-size: 0.95rem;">
+            <button id="btn-create-project" class="btn-send" style="padding: 10px 20px; border-radius: 8px; height: 42px;">Create Project</button>
           </div>
-          <div class="placeholder-view">
-            <span class="material-symbols-outlined placeholder-icon">folder_zip</span>
-            <h2>Project Workspace Manager</h2>
-            <p>Coming online in a future LUKE update. Use this view to bundle multiple file sources and chat logs into isolated context workspaces.</p>
+
+          <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px;">
+            <!-- Left side: Projects list -->
+            <div class="bento-card" style="display: flex; flex-direction: column; gap: 16px; min-height: 350px;">
+              <h3>Active Workspaces</h3>
+              <div id="projects-list-container" style="display: flex; flex-direction: column; gap: 10px; max-height: 400px; overflow-y: auto;">
+                <!-- Dynamically populated -->
+                <p class="card-placeholder-text">No projects created yet.</p>
+              </div>
+            </div>
+
+            <!-- Right side: Selected project configurations & file ingestion -->
+            <div class="bento-card" style="display: flex; flex-direction: column; gap: 16px;">
+              <h3>Workspace Inspector</h3>
+              <div id="active-project-details" style="display: flex; flex-direction: column; gap: 16px;">
+                <p class="card-placeholder-text">Select a project from the list to upload reference files or customize system instructions.</p>
+              </div>
+            </div>
           </div>
         </section>
         
@@ -355,12 +393,15 @@
         <section id="view-library" class="view-container">
           <div class="home-greeting">
             <h2>Context Library</h2>
-            <p>Access persistent documents, images, and research files.</p>
+            <p>Access persistent documents, images, and research files generated in this workspace.</p>
           </div>
-          <div class="placeholder-view">
-            <span class="material-symbols-outlined placeholder-icon">auto_stories</span>
-            <h2>Resource Library Catalog</h2>
-            <p>Coming online in a future LUKE update. Upload and categorize files, documents, and reference tables here for global retrieval.</p>
+          
+          <div class="bento-card" style="display: flex; flex-direction: column; gap: 16px; margin-top: 24px; min-height: 300px;">
+            <h3>Library Assets</h3>
+            <div id="library-grid-container" class="mock-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-top: 8px;">
+              <!-- Dynamically populated -->
+              <p class="card-placeholder-text">No assets generated in this project library yet.</p>
+            </div>
           </div>
         </section>
         
@@ -379,15 +420,10 @@
               <p>Specialist in TypeScript configurations, Vite architectures, and Tauri builds.</p>
             </div>
             <div class="mock-card">
-              <div class="mock-card-meta">Active</div>
-              <h3>Research Analyst</h3>
-              <p>Optimized for scraping web coordinates and verifying academic citations.</p>
+              <div class="mock-card-meta">Inactive</div>
+              <h3>Senior Code Reviewer</h3>
+              <p>Analyzes pull requests for code safety, logic bugs, and structural flaws.</p>
             </div>
-          </div>
-          <div class="placeholder-view">
-            <span class="material-symbols-outlined placeholder-icon">psychology</span>
-            <h2>Cognitive Skills Library</h2>
-            <p>Coming online in a future LUKE update. Register customized tool instructions to dynamically extend LUKE's problem-solving skills.</p>
           </div>
         </section>
         
@@ -396,13 +432,20 @@
              ========================================== -->
         <section id="view-connectors" class="view-container">
           <div class="home-greeting">
-            <h2>Connectors</h2>
-            <p>Link external cloud platforms and workspace services.</p>
+            <h2>External Connectors</h2>
+            <p>Access tools and file systems on third-party SaaS environments.</p>
           </div>
-          <div class="placeholder-view">
-            <span class="material-symbols-outlined placeholder-icon">sync_alt</span>
-            <h2>External API Integration</h2>
-            <p>Coming online in a future LUKE update. Securely link GitHub, Google Workspace, and drive repositories to parse remote data sources.</p>
+          <div class="mock-grid">
+            <div class="mock-card">
+              <div class="mock-card-meta">Configure</div>
+              <h3>GitHub Repositories</h3>
+              <p>Link repositories to query codebase issues or commit patches automatically.</p>
+            </div>
+            <div class="mock-card">
+              <div class="mock-card-meta">Configure</div>
+              <h3>Google Drive</h3>
+              <p>Search and retrieve text contents from slides, sheets, and documents.</p>
+            </div>
           </div>
         </section>
         
@@ -411,13 +454,21 @@
              ========================================== -->
         <section id="view-memory" class="view-container">
           <div class="home-greeting">
-            <h2>Semantic Memory</h2>
-            <p>Observe what LUKE remembers about your preferences and goals.</p>
+            <h2>Semantic Memory Vault</h2>
+            <p>Observe, add, or delete the explicit contexts and preferences LUKE saves across chat threads.</p>
           </div>
-          <div class="placeholder-view">
-            <span class="material-symbols-outlined placeholder-icon">brainy</span>
-            <h2>Long-Term Memory Storage</h2>
-            <p>Coming online in a future LUKE update. Read and modify the key context profiles and preferences LUKE saves across chat threads.</p>
+          
+          <div class="memory-control-bar" style="margin-bottom: 24px; display: flex; gap: 12px; align-items: center; max-width: 680px;">
+            <input type="text" id="memory-content-input" placeholder="Save a new memory (e.g. Preferred programming language is Python)..." style="flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-surface-low); color: var(--text-title); font-size: 0.95rem;">
+            <button id="btn-create-memory" class="btn-send" style="padding: 10px 20px; border-radius: 8px; height: 42px;">Remember</button>
+          </div>
+
+          <div class="bento-card" style="display: flex; flex-direction: column; gap: 16px; min-height: 300px;">
+            <h3>Saved Memories</h3>
+            <div id="memories-list-container" style="display: flex; flex-direction: column; gap: 12px; max-height: 400px; overflow-y: auto;">
+              <!-- Dynamically populated -->
+              <p class="card-placeholder-text">No saved memories found.</p>
+            </div>
           </div>
         </section>
         
@@ -432,7 +483,7 @@
           <div class="placeholder-view">
             <span class="material-symbols-outlined placeholder-icon">receipt_long</span>
             <h2>Long-Running Task Monitor</h2>
-            <p>Coming online in a future LUKE update. Track multi-stage actions like web crawls, scraping, and documentation compilers.</p>
+            <p>No active background tasks running. When you launch long-running web crawls or file operations, you can monitor their progress here.</p>
           </div>
         </section>
         
@@ -447,7 +498,7 @@
           <div class="placeholder-view">
             <span class="material-symbols-outlined placeholder-icon">pulse_ops</span>
             <h2>Activity Logs & Audits</h2>
-            <p>Coming online in a future LUKE update. Review the transaction audit ledger showing tool invocations and user approvals.</p>
+            <p>Activity logs will show up here as audit trail checkpoints when your agents perform external tool executions.</p>
           </div>
         </section>
         
@@ -461,18 +512,13 @@
           </div>
           <div class="mock-grid">
             <div class="mock-card">
-              <h3>Appearance</h3>
-              <p>Configure color palettes, layout density, and transitions.</p>
+              <h3>Appearance Settings</h3>
+              <p>Adjust background glassmorphism density and switch light/dark theme layers.</p>
             </div>
             <div class="mock-card">
-              <h3>Privacy & Security</h3>
-              <p>Manage local encryption keys, file caches, and Firebase session controls.</p>
+              <h3>Privacy Vault</h3>
+              <p>Configure token session time limits and wipe all local databases.</p>
             </div>
-          </div>
-          <div class="placeholder-view">
-            <span class="material-symbols-outlined placeholder-icon">settings</span>
-            <h2>Application Configuration</h2>
-            <p>Coming online in a future LUKE update. Adjust custom API endpoints, theme configurations, and data exports.</p>
           </div>
         </section>
         

@@ -17,132 +17,91 @@ interface User {
 }
 ```
 
-### Workspace
-```typescript
-interface Workspace {
-  id: string;
-  ownerId: string;
-  name: string;
-  createdAt: number;
-  projects: string[]; // List of Project IDs
-}
+## 2. SQLITE SCHEMA DECLARATIONS
+
+The gateway server persists data locally using a structured SQL schema matching the following contracts:
+
+### Projects Table
+```sql
+CREATE TABLE projects (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  instructions TEXT DEFAULT '',
+  created_at INTEGER NOT NULL
+);
 ```
 
----
-
-## 2. CHATS & KNOWLEDGE REPRESENTATIONS
-
-### Project
-```typescript
-interface Project {
-  id: string;
-  workspaceId: string;
-  name: string;
-  description: string;
-  documentIds: string[];
-  conversationIds: string[];
-  createdAt: number;
-  updatedAt: number;
-}
+### Conversations Table
+```sql
+CREATE TABLE conversations (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  project_id TEXT,
+  title TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 ```
 
-### Conversation
-```typescript
-interface Conversation {
-  id: string;
-  projectId: string;
-  title: string;
-  createdAt: number;
-  updatedAt: number;
-}
+### Messages Table
+```sql
+CREATE TABLE messages (
+  id TEXT PRIMARY KEY,
+  conversation_id TEXT NOT NULL,
+  sender TEXT NOT NULL, -- 'user', 'assistant'
+  content TEXT NOT NULL,
+  citations TEXT, -- JSON array of references
+  created_at INTEGER NOT NULL
+);
 ```
 
-### Message
-```typescript
-interface Message {
-  id: string;
-  conversationId: string;
-  sender: 'user' | 'assistant' | 'system';
-  content: string;
-  timestamp: number;
-  citations?: Citation[];
-  toolCalls?: ToolCall[];
-}
+### Documents Table
+```sql
+CREATE TABLE documents (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 ```
 
-### Citation
-```typescript
-interface Citation {
-  index: number;
-  title: string;
-  url: string;
-  extractedSnippet: string;
-}
+### Document Chunks Table
+```sql
+CREATE TABLE document_chunks (
+  id TEXT PRIMARY KEY,
+  document_id TEXT NOT NULL,
+  project_id TEXT NOT NULL,
+  chunk_index INTEGER NOT NULL,
+  content TEXT NOT NULL,
+  embedding TEXT NOT NULL, -- JSON array of embeddings
+  created_at INTEGER NOT NULL
+);
 ```
 
----
-
-## 3. ASSETS & SKILLS
-
-### LibraryItem
-```typescript
-interface LibraryItem {
-  id: string;
-  projectId: string;
-  name: string;
-  category: 'document' | 'image' | 'file' | 'research';
-  url: string;
-  fileSize: number;
-  mimeType: string;
-  uploadedAt: number;
-}
+### Memories Table
+```sql
+CREATE TABLE memories (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  project_id TEXT, -- Scoped to a project or NULL for global
+  content TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 ```
 
-### Skill
-```typescript
-interface Skill {
-  id: string;
-  name: string;
-  description: string;
-  status: 'active' | 'inactive';
-  systemInstructions: string;
-}
+### Library Table
+```sql
+CREATE TABLE library (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  project_id TEXT,
+  type TEXT NOT NULL, -- 'image', 'document', 'file'
+  name TEXT NOT NULL,
+  url TEXT NOT NULL, -- Base64 payload or storage path
+  created_at INTEGER NOT NULL
+);
 ```
 
-### Connector
-```typescript
-interface Connector {
-  id: string;
-  provider: 'google' | 'github' | 'slack';
-  status: 'connected' | 'disconnected' | 'auth_required';
-  scopes: string[];
-  linkedEmail?: string;
-}
-```
-
----
-
-## 4. BACKGROUND TASKS & AUDIT TRAILS
-
-### Task
-```typescript
-interface Task {
-  id: string;
-  name: string;
-  progressPercent: number;
-  status: 'pending' | 'running' | 'completed' | 'failed';
-  startedAt: number;
-  completedAt?: number;
-}
-```
-
-### Activity
-```typescript
-interface Activity {
-  id: string;
-  userId: string;
-  actionText: string;
-  timestamp: number;
-  metadata?: Record<string, any>;
-}
-```

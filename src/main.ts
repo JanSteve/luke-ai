@@ -7,7 +7,15 @@ import {
   User
 } from "./services/firebase";
 import { platform, isTauri } from "./platform";
-import { APIService, Citation, GeneratedAsset } from "./services/api";
+import { 
+  APIService, 
+  Citation, 
+  GeneratedAsset, 
+  Project, 
+  MemoryInfo, 
+  LibraryItem, 
+  ResolvedContextData 
+} from "./services/api";
 
 // ====================================================
 // APPLICATION SYSTEM STATE
@@ -19,6 +27,12 @@ interface AppState {
   isSidebarCollapsed: boolean;
   telemetryLatency: number;
   chatHistory: Array<{ sender: string; content: string }>;
+  
+  // Phase 3 context additions
+  projects: Project[];
+  activeProjectId: string | null;
+  memories: MemoryInfo[];
+  libraryItems: LibraryItem[];
 }
 
 const state: AppState = {
@@ -27,7 +41,11 @@ const state: AppState = {
   currentRoute: "marketing",
   isSidebarCollapsed: false,
   telemetryLatency: 0,
-  chatHistory: []
+  chatHistory: [],
+  projects: [],
+  activeProjectId: null,
+  memories: [],
+  libraryItems: []
 };
 
 // ====================================================
@@ -82,7 +100,34 @@ const DOM = {
   chatHistory: document.getElementById("chat-history") as HTMLDivElement,
   
   // Quick Actions
-  actionChips: document.querySelectorAll(".action-chip")
+  actionChips: document.querySelectorAll(".action-chip"),
+
+  // ====================================================
+  // PHASE 3 DOM INJECTIONS
+  // ====================================================
+  chatProjectBadge: document.getElementById("chat-project-badge") as HTMLSpanElement,
+  btnToggleInspector: document.getElementById("btn-toggle-inspector") as HTMLButtonElement,
+  contextInspectorDrawer: document.getElementById("context-inspector-drawer") as HTMLDivElement,
+  
+  // Inspector drawer nodes
+  inspectorProjectName: document.getElementById("inspector-project-name") as HTMLDivElement,
+  inspectorMemories: document.getElementById("inspector-memories") as HTMLDivElement,
+  inspectorChunks: document.getElementById("inspector-chunks") as HTMLDivElement,
+  inspectorTokens: document.getElementById("inspector-tokens") as HTMLDivElement,
+
+  // Projects View nodes
+  projectNameInput: document.getElementById("project-name-input") as HTMLInputElement,
+  btnCreateProject: document.getElementById("btn-create-project") as HTMLButtonElement,
+  projectsListContainer: document.getElementById("projects-list-container") as HTMLDivElement,
+  activeProjectDetails: document.getElementById("active-project-details") as HTMLDivElement,
+
+  // Library View nodes
+  libraryGridContainer: document.getElementById("library-grid-container") as HTMLDivElement,
+
+  // Memory View nodes
+  memoryContentInput: document.getElementById("memory-content-input") as HTMLInputElement,
+  btnCreateMemory: document.getElementById("btn-create-memory") as HTMLButtonElement,
+  memoriesListContainer: document.getElementById("memories-list-container") as HTMLDivElement
 };
 
 // ====================================================
@@ -181,6 +226,9 @@ function handleUserAuthenticated(user: User) {
   DOM.authOverlay.classList.add("hidden");
   DOM.appContainer.classList.remove("hidden");
   
+  // Load Phase 3 Workspace Data
+  initWorkspaceData();
+
   navigateToRoute(getRouteFromHash() === "marketing" || getRouteFromHash() === "download" ? "home" : (getRouteFromHash() || "home"));
 }
 
@@ -205,6 +253,9 @@ function handleGuestMode() {
   DOM.authOverlay.classList.add("hidden");
   DOM.appContainer.classList.remove("hidden");
   
+  // Load Phase 3 Workspace Data
+  initWorkspaceData();
+
   navigateToRoute("home");
 }
 
@@ -336,7 +387,440 @@ function setupRoutingListeners() {
 }
 
 // ====================================================
-// CHAT RENDERING & STREAMS
+// PHASE 3 INTEGRATED WORKSPACE CONTROLLERS
+// ====================================================
+async function initWorkspaceData() {
+  try {
+    await loadProjects();
+    await loadMemories();
+    await loadLibrary();
+  } catch (err) {
+    console.error("[Workspace Init Error]:", err);
+  }
+}
+
+// 1. Projects controller
+async function loadProjects() {
+  try {
+    const list = await APIService.getProjects(state.isGuest);
+    state.projects = list;
+    
+    // Auto select first project if none is active
+    if (list.length > 0 && !state.activeProjectId) {
+      selectProject(list[0].id);
+    } else {
+      renderProjectsList();
+    }
+  } catch (err) {
+    console.error("Failed to load projects:", err);
+  }
+}
+
+function selectProject(projectId: string) {
+  state.activeProjectId = projectId;
+  
+  // Update UI indicators
+  const activeProj = state.projects.find(p => p.id === projectId);
+  if (activeProj) {
+    if (DOM.chatProjectBadge) {
+      DOM.chatProjectBadge.textContent = activeProj.name;
+    }
+    if (DOM.inspectorProjectName) {
+      DOM.inspectorProjectName.textContent = activeProj.name;
+    }
+  }
+  
+  renderProjectsList();
+  refreshActiveProjectDetails();
+  loadLibrary(); // Reload scoped library items
+}
+
+function renderProjectsList() {
+  if (!DOM.projectsListContainer) return;
+  DOM.projectsListContainer.innerHTML = "";
+
+  if (state.projects.length === 0) {
+    DOM.projectsListContainer.innerHTML = `<p class="card-placeholder-text">No active workspaces. Use the builder above to create one.</p>`;
+    return;
+  }
+
+  state.projects.forEach(p => {
+    const card = document.createElement("div");
+    card.className = `mock-card ${state.activeProjectId === p.id ? "active" : ""}`;
+    card.style.cursor = "pointer";
+    card.style.border = state.activeProjectId === p.id ? "1px solid var(--color-primary)" : "1px solid var(--border-light)";
+    card.style.background = state.activeProjectId === p.id ? "var(--color-primary-glow)" : "var(--bg-surface)";
+    
+    card.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+        <div>
+          <div class="mock-card-meta">Workspace</div>
+          <h3 style="margin-top: 4px; color: var(--text-title);">${p.name}</h3>
+        </div>
+        <button class="control-btn btn-delete-project" data-id="${p.id}" style="padding: 4px 8px; background: transparent; border: none; color: var(--color-error);">
+          <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+        </button>
+      </div>
+    `;
+    
+    card.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      if (target.closest(".btn-delete-project")) return; // Don't switch on delete click
+      selectProject(p.id);
+    });
+
+    DOM.projectsListContainer.appendChild(card);
+  });
+
+  // Bind project delete buttons
+  const delBtns = DOM.projectsListContainer.querySelectorAll(".btn-delete-project");
+  delBtns.forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute("data-id");
+      if (id && confirm("Are you sure you want to delete this workspace? This will cascade delete all linked documents and context history.")) {
+        try {
+          await APIService.deleteProject(id, state.isGuest);
+          if (state.activeProjectId === id) state.activeProjectId = null;
+          await loadProjects();
+        } catch (err) {
+          alert("Failed to delete project.");
+        }
+      }
+    });
+  });
+}
+
+async function refreshActiveProjectDetails() {
+  if (!DOM.activeProjectDetails) return;
+  DOM.activeProjectDetails.innerHTML = "";
+
+  if (!state.activeProjectId) {
+    DOM.activeProjectDetails.innerHTML = `<p class="card-placeholder-text">Select a project workspace from the left pane.</p>`;
+    return;
+  }
+
+  const project = state.projects.find(p => p.id === state.activeProjectId);
+  if (!project) return;
+
+  try {
+    const docs = await APIService.getDocuments(state.activeProjectId, state.isGuest);
+    
+    // Draw Inspector pane details
+    DOM.activeProjectDetails.innerHTML = `
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div>
+          <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Workspace Instructions</strong>
+          <textarea id="project-instructions-input" style="width: 100%; height: 80px; padding: 10px; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-surface-low); color: var(--text-title); resize: none;" placeholder="Provide system prompting rules for this project (e.g. Speak concisely)...">${project.instructions || ""}</textarea>
+          <button id="btn-save-instructions" class="control-btn" style="margin-top: 8px; padding: 6px 12px; background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-title);">Save Rules</button>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-light); padding-top: 14px;">
+          <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Ingest Workspace Reference Files</strong>
+          <div style="display: flex; gap: 10px; align-items: center;">
+            <input type="file" id="document-file-input" accept=".txt,.md,.csv,.json,.pdf" style="display: none;">
+            <button id="btn-trigger-upload" class="control-btn" style="padding: 8px 14px; background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: 6px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; color: var(--text-title);">
+              <span class="material-symbols-outlined" style="font-size: 16px;">upload_file</span>
+              <span>Upload Document</span>
+            </button>
+            <span id="file-upload-status" style="font-size: 0.82rem; color: var(--text-muted);">Supports TXT, MD, CSV, JSON, PDF</span>
+          </div>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-light); padding-top: 14px;">
+          <strong style="color: var(--text-title); display: block; margin-bottom: 8px;">Documents Ingested</strong>
+          <div id="project-docs-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto;">
+            <!-- Document List -->
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Render document list
+    const docsList = document.getElementById("project-docs-list") as HTMLDivElement;
+    if (docsList) {
+      if (docs.length === 0) {
+        docsList.innerHTML = `<div style="color: var(--text-muted); font-style: italic; font-size: 0.85rem;">No files uploaded.</div>`;
+      } else {
+        docs.forEach(doc => {
+          const docRow = document.createElement("div");
+          docRow.style.display = "flex";
+          docRow.style.justifyContent = "space-between";
+          docRow.style.alignItems = "center";
+          docRow.style.padding = "6px 10px";
+          docRow.style.background = "var(--bg-surface)";
+          docRow.style.border = "1px solid var(--border-light)";
+          docRow.style.borderRadius = "6px";
+          
+          docRow.innerHTML = `
+            <span style="font-size: 0.85rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">
+              <span class="material-symbols-outlined" style="font-size: 16px; color: var(--color-primary-dim);">description</span>
+              <span>${doc.name}</span>
+            </span>
+            <button class="btn-delete-doc" data-id="${doc.id}" style="background: transparent; border: none; color: var(--color-error); cursor: pointer; display: inline-flex; align-items: center; padding: 4px;">
+              <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+            </button>
+          `;
+          docsList.appendChild(docRow);
+        });
+
+        // Bind delete documents
+        const deleteDocBtns = docsList.querySelectorAll(".btn-delete-doc");
+        deleteDocBtns.forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const id = btn.getAttribute("data-id");
+            if (id && confirm("Delete this document? Chunks will be removed from index.")) {
+              try {
+                await APIService.deleteDocument(id, state.isGuest);
+                refreshActiveProjectDetails();
+              } catch (err) {
+                alert("Failed to delete document.");
+              }
+            }
+          });
+        });
+      }
+    }
+
+    // Bind save instructions
+    const saveInstructionsBtn = document.getElementById("btn-save-instructions") as HTMLButtonElement;
+    const instructionsInput = document.getElementById("project-instructions-input") as HTMLTextAreaElement;
+    saveInstructionsBtn.addEventListener("click", async () => {
+      const text = instructionsInput.value.trim();
+      try {
+        await APIService.updateInstructions(state.activeProjectId!, text, state.isGuest);
+        // Update local memory state cache
+        const target = state.projects.find(p => p.id === state.activeProjectId);
+        if (target) target.instructions = text;
+        alert("Instructions saved successfully!");
+      } catch (err) {
+        alert("Failed to save project instructions.");
+      }
+    });
+
+    // Bind upload triggers
+    const triggerUploadBtn = document.getElementById("btn-trigger-upload") as HTMLButtonElement;
+    const fileInput = document.getElementById("document-file-input") as HTMLInputElement;
+    triggerUploadBtn.addEventListener("click", () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      if (file) {
+        await handleDocumentUpload(file);
+      }
+    });
+
+  } catch (err) {
+    console.error("Failed to load project details:", err);
+  }
+}
+
+async function handleDocumentUpload(file: File) {
+  if (!state.activeProjectId) return;
+  const name = file.name;
+  const type = file.type || "text/plain";
+  const statusLabel = document.getElementById("file-upload-status");
+
+  if (statusLabel) {
+    statusLabel.textContent = "Parsing file...";
+    statusLabel.style.color = "var(--color-warning)";
+  }
+
+  try {
+    let content = "";
+    if (type === "application/pdf" || name.toLowerCase().endsWith(".pdf")) {
+      content = await parsePDFDocument(file);
+    } else {
+      content = await file.text();
+    }
+
+    if (statusLabel) statusLabel.textContent = "Ingesting chunks...";
+    await APIService.uploadDocument(name, type, content, state.activeProjectId, state.isGuest);
+    
+    if (statusLabel) {
+      statusLabel.textContent = "Ingested successfully!";
+      statusLabel.style.color = "var(--color-success)";
+    }
+    
+    refreshActiveProjectDetails();
+  } catch (err: any) {
+    console.error("[Ingestion Error]:", err);
+    if (statusLabel) {
+      statusLabel.textContent = `Error: ${err.message || "Ingestion failed."}`;
+      statusLabel.style.color = "var(--color-error)";
+    }
+  }
+}
+
+async function parsePDFDocument(file: File): Promise<string> {
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await (window as any).pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let text = "";
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const textContent = await page.getTextContent();
+    const strings = textContent.items.map((item: any) => item.str);
+    text += strings.join(" ") + "\n";
+  }
+  return text;
+}
+
+// 2. Memory controller
+async function loadMemories() {
+  try {
+    const list = await APIService.getMemories(state.activeProjectId || undefined, state.isGuest);
+    state.memories = list;
+    renderMemoriesList();
+  } catch (err) {
+    console.error("Failed to load memories:", err);
+  }
+}
+
+function renderMemoriesList() {
+  if (!DOM.memoriesListContainer) return;
+  DOM.memoriesListContainer.innerHTML = "";
+
+  if (state.memories.length === 0) {
+    DOM.memoriesListContainer.innerHTML = `<p class="card-placeholder-text">No active memories. Tell LUKE to remember something in Chat or type it above.</p>`;
+    return;
+  }
+
+  state.memories.forEach(mem => {
+    const item = document.createElement("div");
+    item.style.display = "flex";
+    item.style.justifyContent = "space-between";
+    item.style.alignItems = "center";
+    item.style.padding = "10px 14px";
+    item.style.background = "var(--bg-surface)";
+    item.style.border = "1px solid var(--border-light)";
+    item.style.borderRadius = "8px";
+    
+    item.innerHTML = `
+      <span style="font-size: 0.9rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 8px;">
+        <span class="material-symbols-outlined" style="font-size: 18px; color: var(--color-primary-dim);">psychology</span>
+        <span>${mem.content}</span>
+      </span>
+      <button class="btn-delete-memory" data-id="${mem.id}" style="background: transparent; border: none; color: var(--color-error); cursor: pointer; display: inline-flex; align-items: center; padding: 4px;">
+        <span class="material-symbols-outlined" style="font-size: 18px;">delete</span>
+      </button>
+    `;
+    DOM.memoriesListContainer.appendChild(item);
+  });
+
+  const delBtns = DOM.memoriesListContainer.querySelectorAll(".btn-delete-memory");
+  delBtns.forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-id");
+      if (id) {
+        try {
+          await APIService.deleteMemory(id, state.isGuest);
+          await loadMemories();
+        } catch (err) {
+          alert("Failed to delete memory.");
+        }
+      }
+    });
+  });
+}
+
+// 3. Library controller
+async function loadLibrary() {
+  try {
+    const list = await APIService.getLibrary(state.activeProjectId || undefined, state.isGuest);
+    state.libraryItems = list;
+    renderLibraryGrid();
+  } catch (err) {
+    console.error("Failed to load library:", err);
+  }
+}
+
+function renderLibraryGrid() {
+  if (!DOM.libraryGridContainer) return;
+  DOM.libraryGridContainer.innerHTML = "";
+
+  if (state.libraryItems.length === 0) {
+    DOM.libraryGridContainer.innerHTML = `<p class="card-placeholder-text">No library items found in this project workspace.</p>`;
+    return;
+  }
+
+  state.libraryItems.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "mock-card";
+    card.style.display = "flex";
+    card.style.flexDirection = "column";
+    card.style.justifyContent = "space-between";
+    card.style.padding = "10px";
+    
+    if (item.type === "image") {
+      card.innerHTML = `
+        <div style="border-radius: 8px; overflow: hidden; border: 1px solid var(--border-medium); margin-bottom: 8px;">
+          <img src="${item.url}" style="width: 100%; display: block;">
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <span style="font-size: 0.8rem; color: var(--text-muted); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 120px;">${item.name}</span>
+          <div style="display: flex; gap: 4px;">
+            <button class="control-btn btn-dl-lib" data-url="${item.url}" data-name="${item.name}" style="padding: 4px; border: none; background: transparent;">
+              <span class="material-symbols-outlined" style="font-size: 16px;">download</span>
+            </button>
+            <button class="control-btn btn-del-lib" data-id="${item.id}" style="padding: 4px; border: none; background: transparent; color: var(--color-error);">
+              <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      card.innerHTML = `
+        <div style="padding: 20px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.2); border-radius: 8px; margin-bottom: 8px;">
+          <span class="material-symbols-outlined" style="font-size: 32px; color: var(--color-primary-dim);">description</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+          <span style="font-size: 0.8rem; color: var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 120px;">${item.name}</span>
+          <button class="control-btn btn-del-lib" data-id="${item.id}" style="padding: 4px; border: none; background: transparent; color: var(--color-error);">
+            <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
+          </button>
+        </div>
+      `;
+    }
+
+    DOM.libraryGridContainer.appendChild(card);
+  });
+
+  // Bind library item downloads
+  const dlBtns = DOM.libraryGridContainer.querySelectorAll(".btn-dl-lib");
+  dlBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const url = btn.getAttribute("data-url");
+      const name = btn.getAttribute("data-name");
+      if (url) {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${name || "luke-image"}.jpg`;
+        link.click();
+      }
+    });
+  });
+
+  // Bind library item deletions
+  const delBtns = DOM.libraryGridContainer.querySelectorAll(".btn-del-lib");
+  delBtns.forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-id");
+      if (id && confirm("Delete this library asset?")) {
+        try {
+          await APIService.deleteLibraryItem(id, state.isGuest);
+          await loadLibrary();
+        } catch (err) {
+          alert("Failed to delete library item.");
+        }
+      }
+    });
+  });
+}
+
+// ====================================================
+// CHAT INTERACTION & STREAMS
 // ====================================================
 function createEmptyMessageBubble(sender: "user" | "assistant"): HTMLDivElement {
   const bubble = document.createElement("div");
@@ -363,6 +847,58 @@ function appendUserMessage(text: string) {
   state.chatHistory.push({ sender: "user", content: text });
 }
 
+// Context Drawer population helpers
+function renderResolvedContext(context: ResolvedContextData) {
+  // Update tokens
+  if (DOM.inspectorTokens) {
+    DOM.inspectorTokens.innerHTML = `Prompt tokens: ~${Math.round(context.projectName.length / 4)}<br>Context tokens: ~${context.tokens}`;
+  }
+  
+  // Update memories
+  if (DOM.inspectorMemories) {
+    DOM.inspectorMemories.innerHTML = "";
+    if (context.memories.length === 0) {
+      DOM.inspectorMemories.innerHTML = `<div style="color: var(--text-muted); font-style: italic;">No memories loaded.</div>`;
+    } else {
+      context.memories.forEach(m => {
+        const item = document.createElement("div");
+        item.style.padding = "4px 8px";
+        item.style.background = "var(--bg-surface)";
+        item.style.borderRadius = "4px";
+        item.style.border = "1px solid var(--border-light)";
+        item.textContent = m;
+        DOM.inspectorMemories.appendChild(item);
+      });
+    }
+  }
+
+  // Update chunks
+  if (DOM.inspectorChunks) {
+    DOM.inspectorChunks.innerHTML = "";
+    if (context.chunks.length === 0) {
+      DOM.inspectorChunks.innerHTML = `<div style="color: var(--text-muted); font-style: italic;">No chunks retrieved.</div>`;
+    } else {
+      context.chunks.forEach(c => {
+        const item = document.createElement("div");
+        item.style.padding = "6px";
+        item.style.background = "var(--bg-surface)";
+        item.style.borderRadius = "4px";
+        item.style.border = "1px solid var(--border-light)";
+        
+        item.innerHTML = `
+          <strong style="display: block; font-size: 0.72rem; color: var(--color-primary-dim); margin-bottom: 2px;">
+            ${c.docName} (Similarity: ${Math.round(c.score * 100)}%)
+          </strong>
+          <span style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.3;">
+            ${c.content.substring(0, 100)}...
+          </span>
+        `;
+        DOM.inspectorChunks.appendChild(item);
+      });
+    }
+  }
+}
+
 function simulateAgentExecution(userQuery: string) {
   const startTime = performance.now();
   
@@ -372,16 +908,11 @@ function simulateAgentExecution(userQuery: string) {
   
   // 2. Setup Activity progress card
   const activityTracker = document.querySelector(".activity-card") as HTMLElement;
-  const activityList = document.querySelector(".activity-list") as HTMLDivElement;
+  const activityStatusLabel = document.getElementById("activity-status-label");
   
-  if (activityTracker && activityList) {
+  if (activityTracker && activityStatusLabel) {
     activityTracker.style.display = "block";
-    activityList.innerHTML = `
-      <div class="activity-item running">
-        <span class="material-symbols-outlined status-icon">sync</span>
-        <span id="activity-status-label">Routing intent...</span>
-      </div>
-    `;
+    activityStatusLabel.textContent = "Routing intent...";
   }
   
   // 3. Create placeholder bubble for assistant response
@@ -390,16 +921,19 @@ function simulateAgentExecution(userQuery: string) {
   // 4. Dispatch live stream request to backend server
   APIService.streamChat(
     userQuery,
-    state.chatHistory.slice(0, -1), // Exclude the user prompt we just appended
+    state.chatHistory.slice(0, -1),
     state.isGuest,
+    state.activeProjectId,
     {
+      onContextResolved(context: ResolvedContextData) {
+        renderResolvedContext(context);
+      },
       onRoute(intent: string) {
         console.log(`[API Stream]: Mapped route: ${intent}`);
       },
       onStatus(statusText: string) {
-        const label = document.getElementById("activity-status-label");
-        if (label) {
-          label.textContent = statusText;
+        if (activityStatusLabel) {
+          activityStatusLabel.textContent = statusText;
         }
       },
       onToken(token: string) {
@@ -471,6 +1005,9 @@ function simulateAgentExecution(userQuery: string) {
         assetFrame.appendChild(controlBar);
         assistantBubbleContent.appendChild(assetFrame);
         DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
+        
+        // Refresh library assets
+        loadLibrary();
       },
       onError(errText: string) {
         assistantBubbleContent.textContent = errText;
@@ -492,7 +1029,7 @@ function simulateAgentExecution(userQuery: string) {
           activityTracker.style.display = "none";
         }
       }
-    } as any
+    }
   );
 }
 
@@ -536,6 +1073,40 @@ function setupInteractionListeners() {
       }
     });
   });
+
+  // Toggle developer inspector drawer
+  DOM.btnToggleInspector.addEventListener("click", () => {
+    DOM.contextInspectorDrawer.classList.toggle("collapsed");
+  });
+
+  // Create Project submit
+  DOM.btnCreateProject.addEventListener("click", async () => {
+    const name = DOM.projectNameInput.value.trim();
+    if (name) {
+      try {
+        const proj = await APIService.createProject(name, "", state.isGuest);
+        DOM.projectNameInput.value = "";
+        await loadProjects();
+        selectProject(proj.id);
+      } catch (err) {
+        alert("Failed to create project.");
+      }
+    }
+  });
+
+  // Create Memory submit
+  DOM.btnCreateMemory.addEventListener("click", async () => {
+    const content = DOM.memoryContentInput.value.trim();
+    if (content) {
+      try {
+        await APIService.createMemory(content, state.activeProjectId || undefined, state.isGuest);
+        DOM.memoryContentInput.value = "";
+        await loadMemories();
+      } catch (err: any) {
+        alert(err.message || "Failed to save memory.");
+      }
+    }
+  });
 }
 
 // ====================================================
@@ -557,6 +1128,7 @@ function init() {
     signOut(auth).then(() => {
       state.user = null;
       state.isGuest = false;
+      state.activeProjectId = null;
       
       DOM.appContainer.classList.add("hidden");
       DOM.marketingContainer.classList.remove("hidden");
