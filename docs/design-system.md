@@ -1,47 +1,34 @@
-# LUKE AI — Design System Specifications
+# LUKE AI — Design System & Custom Tokens
 
-This document defines the visual guidelines and design tokens for the LUKE AI product ecosystem.
-
----
-
-## 1. DESIGN PHILOSOPHY
-
-The visual design must look like a professional native product, following a **Quiet Premium** aesthetic:
-*   **Minimal**: Content is the priority. Interface elements (borders, dividers) must remain subtle.
-*   **Calm**: Avoid flashing gradients, vibrating buttons, and aggressive colors.
-*   **Technical**: Clean monospace blocks, telemetry charts, and precise layouts suggest analytical rigor.
-*   **Trustworthy**: High accessibility contrast and clean, system-level styling.
+This document details the UI design tokens, core palette variables, typography scales, geometry grids, and micro-interaction states.
 
 ---
 
-## 2. COLOR TOKEN SYSTEM
+## 1. BRAND PALETTE (DARK FIRST)
 
-### Obsidian Theme Palette (Dark Mode - Default)
-*   **Base Background**: `#0A0A0C` (Deep slate)
-*   **Surface Low**: `#101012` (Sidebar elements, code panels)
-*   **Surface Medium**: `#141417` (Default cards, dialog backgrounds)
-*   **Surface High**: `#1E1E22` (Hover highlights, action buttons)
-*   **Primary Active Accent**: `#6366f1` (Indigo 500)
-*   **Primary Accent Glow**: `rgba(99, 102, 241, 0.15)`
-
-### Semantic Status Colors
-*   **Success**: `#10b981` (Green)
-*   **Warning**: `#f59e0b` (Orange)
-*   **Error**: `#ef4444` (Red)
-*   **Muted Text**: `#94a3b8` (Slate 400)
-*   **Base Text**: `#b9c8de` (Slate 200)
-*   **Header Titles**: `#ffffff` (Pure White)
+The default theme is a sophisticated Obsidian-based near-black UI:
+*   `--bg-base`: `#08090B` (Absolute deep base)
+*   `--bg-surface`: `#0D1014` (Drawer and cards background)
+*   `--bg-surface-elevated`: `#13171F` (Command palette modal and active items)
+*   `--border-medium`: `rgba(255, 255, 255, 0.08)` (Subtle margins divider)
+*   `--text-primary`: `#F5F7FA` (Crisp readability)
+*   `--text-secondary`: `#9AA3AF` (Secondary metadata text)
+*   `--color-primary`: `#5c67f2` (Restrained electric indigo blue accent)
 
 ---
 
-## 3. TYPOGRAPHY & RYTHM
+## 2. TYPOGRAPHY SYSTEM
 
-*   **Primary Sans-Serif Font**: `'Outfit', 'Inter', system-ui, -apple-system, sans-serif`
-*   **Primary Monospace Font**: `'JetBrains Mono', 'Fira Code', monospace`
-*   **Base Letter Spacing**: `-0.01em` (Headers are `-0.02em` for tighter, editorial structure)
-*   **Dividers**: Borders must remain thin (`1px`) and highly translucent (`rgba(255, 255, 255, 0.05)`).
-*   **Radii scale**:
-    *   Small: `6px` (Status badges)
-    *   Medium: `10px` (Input forms, sidebar buttons)
-    *   Large: `16px` (Main dialogs, bento cards)
-    *   Full: `9999px` (Status indicators)
+Using a highly readable, technical, sans-serif font system:
+*   **Body Typeface**: `Inter` / `Geist` (font weight 400 for standard, 500/600 for menu items, 700/800 for page headings).
+*   **Monospace System**: `JetBrains Mono` for displaying raw code chunks, similarity tokens estimation details, and parameters.
+
+---
+
+## 3. COMPONENT STATES & RYTHM
+
+*   **Corners Radius**: `--radius-sm` (8px for inputs and inline tags), `--radius-md` (12px for bento grids and command pallete search boxes), `--radius-lg` (20px for auth cards and workspace preview mockups).
+*   **Motion Ease**: Transitions use ease-out cubic-beziers:
+    ```css
+    transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    ```

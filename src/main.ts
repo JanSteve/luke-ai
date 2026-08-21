@@ -38,7 +38,7 @@ interface AppState {
 const state: AppState = {
   user: null,
   isGuest: false,
-  currentRoute: "marketing",
+  currentRoute: "/",
   isSidebarCollapsed: false,
   telemetryLatency: 0,
   chatHistory: [],
@@ -206,12 +206,12 @@ function runStartupSequence() {
         if (user) {
           handleUserAuthenticated(user);
         } else {
-          const hash = getRouteFromHash() || "marketing";
+          const hash = getRouteFromHash() || "/";
           navigateToRoute(hash);
         }
       });
     }
-  }, 1500);
+  }, 1000); // 1-second clean boot animation
 }
 
 // ====================================================
@@ -241,7 +241,8 @@ function handleUserAuthenticated(user: User) {
   // Load Phase 3 & 4 Workspace Data
   initWorkspaceData();
 
-  navigateToRoute(getRouteFromHash() === "marketing" || getRouteFromHash() === "download" ? "home" : (getRouteFromHash() || "home"));
+  const current = getRouteFromHash();
+  navigateToRoute(current.startsWith("/app") ? current : "/app/home");
 }
 
 function handleGuestMode() {
@@ -268,7 +269,7 @@ function handleGuestMode() {
   // Load Phase 3 & 4 Workspace Data
   initWorkspaceData();
 
-  navigateToRoute("home");
+  navigateToRoute("/app/home");
 }
 
 function updateHomeGreeting(name: string) {
@@ -285,53 +286,81 @@ function updateHomeGreeting(name: string) {
 }
 
 // ====================================================
-// NAVIGATION & ROUTING ENGINE
+// NAVIGATION & ROUTING ENGINE (PUBLIC VS AUTHENTICATED)
 // ====================================================
 function navigateToRoute(route: string) {
-  state.currentRoute = route;
+  // Support both clean hash routing (e.g. #/app/chat -> /app/chat)
+  let normalizedRoute = route;
+  if (!normalizedRoute.startsWith("/")) {
+    normalizedRoute = "/" + normalizedRoute;
+  }
+  state.currentRoute = normalizedRoute;
   
-  if (route === "marketing" || route === "download" || !route) {
-    const activeRoute = route || "marketing";
+  const isWorkspace = normalizedRoute.startsWith("/app");
+  
+  if (!isWorkspace) {
+    // PUBLIC LANDING PAGES
     DOM.appContainer.classList.add("hidden");
     DOM.marketingContainer.classList.remove("hidden");
     DOM.marketingNav.classList.remove("hidden");
     
+    // Toggle landing page sub-sections
     const heroSec = document.getElementById("marketing-hero");
     const problemSec = document.getElementById("marketing-problem");
     const pricingSec = document.getElementById("marketing-pricing");
     const downloadSec = document.getElementById("marketing-download");
     
-    if (activeRoute === "marketing") {
+    if (heroSec) heroSec.classList.add("hidden");
+    if (problemSec) problemSec.classList.add("hidden");
+    if (pricingSec) pricingSec.classList.add("hidden");
+    if (downloadSec) downloadSec.classList.add("hidden");
+
+    if (normalizedRoute === "/" || normalizedRoute === "/product") {
       if (heroSec) heroSec.classList.remove("hidden");
       if (problemSec) problemSec.classList.remove("hidden");
       if (pricingSec) pricingSec.classList.remove("hidden");
-      if (downloadSec) downloadSec.classList.add("hidden");
-    } else if (activeRoute === "download") {
-      if (heroSec) heroSec.classList.add("hidden");
-      if (problemSec) problemSec.classList.add("hidden");
-      if (pricingSec) pricingSec.classList.add("hidden");
+    } else if (normalizedRoute === "/capabilities") {
+      if (problemSec) problemSec.classList.remove("hidden");
+    } else if (normalizedRoute === "/security") {
+      if (problemSec) problemSec.classList.remove("hidden");
+    } else if (normalizedRoute === "/download") {
       if (downloadSec) downloadSec.classList.remove("hidden");
     }
     
     const navLinks = document.querySelectorAll(".nav-link-item");
     navLinks.forEach((link) => {
-      const href = link.getAttribute("href");
-      if (href === `#${activeRoute}`) {
+      const href = link.getAttribute("href") || "";
+      const normalizedHref = href.startsWith("#") ? href.substring(1) : href;
+      if (normalizedHref === normalizedRoute || (normalizedRoute === "/" && normalizedHref === "/product")) {
         link.classList.add("active");
       } else {
         link.classList.remove("active");
       }
     });
 
-    if (window.location.hash !== `#${activeRoute}`) {
-      window.location.hash = activeRoute;
+    if (window.location.hash !== `#${normalizedRoute}`) {
+      window.location.hash = normalizedRoute;
     }
     return;
   }
   
+  // AUTHENTICATED WORKSPACE PAGES
+  if (!state.user && !state.isGuest) {
+    navigateToRoute("/");
+    return;
+  }
+  
+  DOM.appContainer.classList.remove("hidden");
+  DOM.marketingContainer.classList.add("hidden");
+  DOM.marketingNav.classList.add("hidden");
+  
+  // Extract sub-route (e.g. /app/chat -> chat)
+  let subRoute = normalizedRoute.substring(5); // removes "/app/"
+  if (!subRoute || subRoute === "") subRoute = "home";
+  
   DOM.navItems.forEach((item) => {
     const linkRoute = item.getAttribute("data-route");
-    if (linkRoute === route) {
+    if (linkRoute === subRoute) {
       item.classList.add("active");
     } else {
       item.classList.remove("active");
@@ -340,20 +369,23 @@ function navigateToRoute(route: string) {
   
   DOM.views.forEach((view) => {
     const viewId = view.getAttribute("id");
-    if (viewId === `view-${route}`) {
+    if (viewId === `view-${subRoute}`) {
       view.classList.add("active");
     } else {
       view.classList.remove("active");
     }
   });
   
-  if (window.location.hash !== `#${route}`) {
-    window.location.hash = route;
+  if (window.location.hash !== `#${normalizedRoute}`) {
+    window.location.hash = normalizedRoute;
   }
 }
 
 function getRouteFromHash(): string {
-  return window.location.hash.substring(1);
+  let hash = window.location.hash || "#/";
+  if (hash.startsWith("#")) hash = hash.substring(1);
+  if (!hash.startsWith("/")) hash = "/" + hash;
+  return hash;
 }
 
 function setupRoutingListeners() {
@@ -369,7 +401,7 @@ function setupRoutingListeners() {
       e.preventDefault();
       const route = item.getAttribute("data-route");
       if (route) {
-        navigateToRoute(route);
+        navigateToRoute(`/app/${route}`);
       }
     });
   });
@@ -380,7 +412,7 @@ function setupRoutingListeners() {
       const href = link.getAttribute("href");
       if (href) {
         e.preventDefault();
-        navigateToRoute(href.substring(1));
+        navigateToRoute(href.startsWith("#") ? href.substring(1) : href);
       }
     });
   });
@@ -467,8 +499,8 @@ function renderProjectsList() {
     card.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: flex-start;">
         <div>
-          <div class="mock-card-meta">Workspace</div>
-          <h3 style="margin-top: 4px; color: var(--text-title);">${p.name}</h3>
+          <div class="mock-card-meta" style="background: var(--bg-surface-elevated); border: 1px solid var(--border-light);">Workspace</div>
+          <h3 style="margin-top: 4px; color: var(--text-primary); font-size: 0.95rem;">${p.name}</h3>
         </div>
         <button class="control-btn btn-delete-project" data-id="${p.id}" style="padding: 4px 8px; background: transparent; border: none; color: var(--color-error);">
           <span class="material-symbols-outlined" style="font-size: 16px;">delete</span>
@@ -523,25 +555,25 @@ async function refreshActiveProjectDetails() {
     DOM.activeProjectDetails.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 14px;">
         <div>
-          <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Workspace Instructions</strong>
-          <textarea id="project-instructions-input" style="width: 100%; height: 80px; padding: 10px; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-surface-low); color: var(--text-title); resize: none;" placeholder="Provide system prompting rules for this project (e.g. Speak concisely)...">${project.instructions || ""}</textarea>
-          <button id="btn-save-instructions" class="control-btn" style="margin-top: 8px; padding: 6px 12px; background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text-title);">Save Rules</button>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 6px; font-size: 0.85rem;">Workspace Instructions</strong>
+          <textarea id="project-instructions-input" style="width: 100%; height: 80px; padding: 10px; border-radius: 8px; border: 1px solid var(--border-medium); background: var(--bg-input); color: var(--text-primary); resize: none; font-size: 0.82rem;" placeholder="Provide system prompting rules for this project (e.g. Speak concisely)...">${project.instructions || ""}</textarea>
+          <button id="btn-save-instructions" class="control-btn" style="margin-top: 8px; font-size: 0.78rem;">Save Rules</button>
         </div>
 
         <div style="border-top: 1px solid var(--border-light); padding-top: 14px;">
-          <strong style="color: var(--text-title); display: block; margin-bottom: 6px;">Ingest Workspace Reference Files</strong>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 6px; font-size: 0.85rem;">Ingest Workspace Reference Files</strong>
           <div style="display: flex; gap: 10px; align-items: center;">
             <input type="file" id="document-file-input" accept=".txt,.md,.csv,.json,.pdf" style="display: none;">
-            <button id="btn-trigger-upload" class="control-btn" style="padding: 8px 14px; background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: 6px; font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; color: var(--text-title);">
+            <button id="btn-trigger-upload" class="control-btn" style="padding: 8px 14px; display: inline-flex; align-items: center; gap: 6px;">
               <span class="material-symbols-outlined" style="font-size: 16px;">upload_file</span>
               <span>Upload Document</span>
             </button>
-            <span id="file-upload-status" style="font-size: 0.82rem; color: var(--text-muted);">Supports TXT, MD, CSV, JSON, PDF</span>
+            <span id="file-upload-status" style="font-size: 0.8rem; color: var(--text-muted);">TXT, MD, CSV, JSON, PDF</span>
           </div>
         </div>
 
         <div style="border-top: 1px solid var(--border-light); padding-top: 14px;">
-          <strong style="color: var(--text-title); display: block; margin-bottom: 8px;">Documents Ingested</strong>
+          <strong style="color: var(--text-primary); display: block; margin-bottom: 8px; font-size: 0.85rem;">Documents Ingested</strong>
           <div id="project-docs-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 200px; overflow-y: auto;">
             <!-- Document List -->
           </div>
@@ -553,7 +585,7 @@ async function refreshActiveProjectDetails() {
     const docsList = document.getElementById("project-docs-list") as HTMLDivElement;
     if (docsList) {
       if (docs.length === 0) {
-        docsList.innerHTML = `<div style="color: var(--text-muted); font-style: italic; font-size: 0.85rem;">No files uploaded.</div>`;
+        docsList.innerHTML = `<div style="color: var(--text-muted); font-style: italic; font-size: 0.8rem;">No files uploaded.</div>`;
       } else {
         docs.forEach(doc => {
           const docRow = document.createElement("div");
@@ -561,12 +593,12 @@ async function refreshActiveProjectDetails() {
           docRow.style.justifyContent = "space-between";
           docRow.style.alignItems = "center";
           docRow.style.padding = "6px 10px";
-          docRow.style.background = "var(--bg-surface)";
+          docRow.style.background = "var(--bg-surface-elevated)";
           docRow.style.border = "1px solid var(--border-light)";
           docRow.style.borderRadius = "6px";
           
           docRow.innerHTML = `
-            <span style="font-size: 0.85rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">
+            <span style="font-size: 0.8rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px;">
               <span class="material-symbols-outlined" style="font-size: 16px; color: var(--color-primary-dim);">description</span>
               <span>${doc.name}</span>
             </span>
@@ -705,12 +737,12 @@ function renderMemoriesList() {
     item.style.justifyContent = "space-between";
     item.style.alignItems = "center";
     item.style.padding = "10px 14px";
-    item.style.background = "var(--bg-surface)";
+    item.style.background = "var(--bg-surface-elevated)";
     item.style.border = "1px solid var(--border-light)";
     item.style.borderRadius = "8px";
     
     item.innerHTML = `
-      <span style="font-size: 0.9rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 8px;">
+      <span style="font-size: 0.85rem; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 8px;">
         <span class="material-symbols-outlined" style="font-size: 18px; color: var(--color-primary-dim);">psychology</span>
         <span>${mem.content}</span>
       </span>
@@ -771,7 +803,7 @@ function renderLibraryGrid() {
           <img src="${item.url}" style="width: 100%; display: block;">
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-          <span style="font-size: 0.8rem; color: var(--text-muted); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 120px;">${item.name}</span>
+          <span style="font-size: 0.8rem; color: var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 120px;">${item.name}</span>
           <div style="display: flex; gap: 4px;">
             <button class="control-btn btn-dl-lib" data-url="${item.url}" data-name="${item.name}" style="padding: 4px; border: none; background: transparent;">
               <span class="material-symbols-outlined" style="font-size: 16px;">download</span>
@@ -784,7 +816,7 @@ function renderLibraryGrid() {
       `;
     } else {
       card.innerHTML = `
-        <div style="padding: 20px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.2); border-radius: 8px; margin-bottom: 8px;">
+        <div style="padding: 20px; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.15); border-radius: 8px; margin-bottom: 8px;">
           <span class="material-symbols-outlined" style="font-size: 32px; color: var(--color-primary-dim);">description</span>
         </div>
         <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
@@ -846,7 +878,7 @@ async function loadGithubStatus() {
       DOM.githubConnectedDetails.classList.remove("hidden");
     } else {
       DOM.githubStatusBadge.textContent = "Disconnected";
-      DOM.githubStatusBadge.style.background = "var(--bg-surface-low)";
+      DOM.githubStatusBadge.style.background = "var(--bg-surface-elevated)";
       DOM.githubStatusBadge.style.color = "var(--text-muted)";
       DOM.githubStatusBadge.style.border = "1px solid var(--border-medium)";
       
@@ -892,6 +924,80 @@ function showCitationPopup(cit: any, anchor: HTMLElement) {
 }
 
 // ====================================================
+// COMMAND PALETTE ACTIONS CONTROLLER
+// ====================================================
+const commands = [
+  { text: "New Conversation", icon: "chat_bubble", action: () => { navigateToRoute("/app/chat"); } },
+  { text: "Go to Projects Workspaces", icon: "folder", action: () => { navigateToRoute("/app/projects"); } },
+  { text: "Open Context Library", icon: "local_library", action: () => { navigateToRoute("/app/library"); } },
+  { text: "Manage Skills Extensions", icon: "psychology", action: () => { navigateToRoute("/app/skills"); } },
+  { text: "Manage Integration Connectors", icon: "hub", action: () => { navigateToRoute("/app/connectors"); } },
+  { text: "Open Semantic Memory Vault", icon: "memory", action: () => { navigateToRoute("/app/memory"); } },
+  { text: "Open System Settings", icon: "settings", action: () => { navigateToRoute("/app/settings"); } },
+  { text: "Toggle Light/Dark Mode", icon: "contrast", action: () => { toggleThemeMode(); } },
+  { text: "Go to Public Website Hero", icon: "public", action: () => { navigateToRoute("/"); } }
+];
+
+function toggleCommandPalette(visible: boolean) {
+  const palette = document.getElementById("command-palette");
+  if (!palette) return;
+  if (visible) {
+    palette.classList.remove("hidden");
+    const input = document.getElementById("cmd-palette-input") as HTMLInputElement;
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
+    renderCommandPaletteItems("");
+  } else {
+    palette.classList.add("hidden");
+  }
+}
+
+function renderCommandPaletteItems(filterText: string) {
+  const list = document.getElementById("cmd-palette-list");
+  if (!list) return;
+  list.innerHTML = "";
+  
+  const query = filterText.toLowerCase().trim();
+  const filtered = commands.filter(cmd => cmd.text.toLowerCase().includes(query));
+  
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="color: var(--text-muted); font-style: italic; padding: 10px 14px; font-size: 0.85rem;">No matching commands found.</div>`;
+    return;
+  }
+  
+  filtered.forEach((cmd, idx) => {
+    const item = document.createElement("div");
+    item.className = "cmd-palette-item";
+    if (idx === 0) item.classList.add("active");
+    
+    item.innerHTML = `
+      <span class="material-symbols-outlined icon">${cmd.icon}</span>
+      <span>${cmd.text}</span>
+    `;
+    
+    item.addEventListener("click", () => {
+      cmd.action();
+      toggleCommandPalette(false);
+    });
+    
+    list.appendChild(item);
+  });
+}
+
+function toggleThemeMode() {
+  const activeTheme = document.documentElement.getAttribute("data-theme") || "dark";
+  const nextTheme = activeTheme === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", nextTheme);
+  
+  const btn = document.getElementById("btn-toggle-theme") as HTMLButtonElement;
+  if (btn) {
+    btn.textContent = nextTheme === "dark" ? "Toggle Light Mode" : "Toggle Dark Mode";
+  }
+}
+
+// ====================================================
 // CHAT INTERACTION & STREAMS
 // ====================================================
 function createEmptyMessageBubble(sender: "user" | "assistant"): HTMLDivElement {
@@ -932,7 +1038,7 @@ function renderResolvedContext(context: ResolvedContextData) {
       context.memories.forEach(m => {
         const item = document.createElement("div");
         item.style.padding = "4px 8px";
-        item.style.background = "var(--bg-surface)";
+        item.style.background = "var(--bg-surface-elevated)";
         item.style.borderRadius = "4px";
         item.style.border = "1px solid var(--border-light)";
         item.textContent = m;
@@ -949,7 +1055,7 @@ function renderResolvedContext(context: ResolvedContextData) {
       context.chunks.forEach(c => {
         const item = document.createElement("div");
         item.style.padding = "6px";
-        item.style.background = "var(--bg-surface)";
+        item.style.background = "var(--bg-surface-elevated)";
         item.style.borderRadius = "4px";
         item.style.border = "1px solid var(--border-light)";
         
@@ -972,7 +1078,7 @@ function simulateAgentExecution(userQuery: string) {
   
   // 1. Append user prompt
   appendUserMessage(userQuery);
-  navigateToRoute("chat");
+  navigateToRoute("/app/chat");
   
   // 2. Setup Activity progress card
   const activityTracker = document.querySelector(".activity-card") as HTMLElement;
@@ -1022,7 +1128,7 @@ function simulateAgentExecution(userQuery: string) {
             citationsList.forEach(cit => {
               const item = document.createElement("div");
               item.style.padding = "6px";
-              item.style.background = "var(--bg-surface)";
+              item.style.background = "var(--bg-surface-elevated)";
               item.style.borderRadius = "4px";
               item.style.border = "1px solid var(--border-light)";
               item.innerHTML = `
@@ -1059,7 +1165,7 @@ function simulateAgentExecution(userQuery: string) {
         const title = document.createElement("h5");
         title.textContent = "Sources cited:";
         title.style.fontSize = "0.8rem";
-        title.style.color = "var(--text-title)";
+        title.style.color = "var(--text-primary)";
         title.style.marginBottom = "4px";
         citContainer.appendChild(title);
         
@@ -1083,7 +1189,7 @@ function simulateAgentExecution(userQuery: string) {
         assetFrame.style.borderRadius = "12px";
         assetFrame.style.border = "1px solid var(--border-medium)";
         assetFrame.style.overflow = "hidden";
-        assetFrame.style.backgroundColor = "rgba(0, 0, 0, 0.2)";
+        assetFrame.style.backgroundColor = "rgba(0, 0, 0, 0.15)";
         assetFrame.style.maxWidth = "320px";
         
         const img = document.createElement("img");
@@ -1327,6 +1433,39 @@ function setupInteractionListeners() {
     const popup = document.getElementById("citation-popup") as HTMLDivElement;
     if (popup) popup.style.display = "none";
   });
+
+  // Toggle Dark/Light Theme inside Settings
+  document.getElementById("btn-toggle-theme")?.addEventListener("click", () => {
+    toggleThemeMode();
+  });
+}
+
+// ====================================================
+// WINDOW GLOBAL EVENT LISTENERS
+// ====================================================
+function setupGlobalKeybindings() {
+  window.addEventListener("keydown", (e) => {
+    // Cmd+K (Mac) or Ctrl+K (Windows/Linux) triggers Command Palette
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const palette = document.getElementById("command-palette");
+      const isHidden = palette?.classList.contains("hidden");
+      toggleCommandPalette(!!isHidden);
+    }
+    
+    // Escape key closes overlay drawers
+    if (e.key === "Escape") {
+      toggleCommandPalette(false);
+      const popup = document.getElementById("citation-popup") as HTMLDivElement;
+      if (popup) popup.style.display = "none";
+    }
+  });
+
+  // Bind Command Palette search text inputs
+  document.getElementById("cmd-palette-input")?.addEventListener("input", (e) => {
+    const text = (e.target as HTMLInputElement).value;
+    renderCommandPaletteItems(text);
+  });
 }
 
 // ====================================================
@@ -1336,6 +1475,7 @@ function init() {
   setupPlatformIdentity();
   setupRoutingListeners();
   setupInteractionListeners();
+  setupGlobalKeybindings();
   
   if (DOM.btnNavSignin) {
     DOMNavNavShowSignin(DOM.btnNavSignin);
@@ -1353,7 +1493,7 @@ function init() {
       DOM.appContainer.classList.add("hidden");
       DOM.marketingContainer.classList.remove("hidden");
       DOM.marketingNav.classList.remove("hidden");
-      navigateToRoute("marketing");
+      navigateToRoute("/");
     });
   });
   
