@@ -1,0 +1,38 @@
+# LUKE AI — Security Audit & Remediation Plan
+
+This document details the security vulnerabilities identified during the Phase 0 audit and provides specific remediation instructions.
+
+---
+
+## 1. CRITICAL VULNERABILITY: EXPOSED GITHUB PERSONAL ACCESS TOKEN (PAT)
+
+*   **Location**: Git Remote Configuration (`.git/config` and remote list).
+*   **Vulnerability**: The remote push/fetch URL is configured with an active GitHub Personal Access Token (`ghp_...`) hardcoded in plain text.
+*   **Impact**: **CRITICAL**. Anyone with local access to the directory, build logs, or environmental dumps can retrieve this token. This grants unauthorized read/write permissions to your GitHub account repositories.
+*   **Remediation**:
+    1.  **Revoke Immediately**: Log into GitHub, navigate to **Settings** -> **Developer Settings** -> **Personal Access Tokens**, locate the matching token, and click **Revoke**.
+    2.  **Reset Git Remote**: Run the following commands to remove the credential from the remote URL:
+        ```bash
+        git remote set-url origin https://github.com/JANSTEVEDANIEL/luke-ai.git
+        ```
+    3.  Configure SSH Keys or use OAuth helper managers for secure command-line git push/fetch operations.
+
+---
+
+## 2. HIGH VULNERABILITY: CLIENT-SIDE PRIVATE API KEYS
+
+*   **Location**: `script.js` (Groq key split in variables `p1` to `p4`; Gemini key split in variables `gk1` to `gk5`).
+*   **Vulnerability**: Private API credentials (for Groq and Gemini) are embedded directly in client-side code using string segmentation.
+*   **Impact**: **HIGH**. Any user visiting the live application can inspect the JavaScript source code files, locate these variables, concatenate them, and steal your keys. This exposes you to quota theft and billing charges.
+*   **Remediation**:
+    1.  **Revoke Keys**: Rotate both the Groq API key and Gemini API key in their respective provider consoles (Google AI Studio and Groq Developer Dashboard).
+    2.  **Backend Proxy Middleware**: Establish a secure node server or serverless API proxy. The client sends chat requests to this proxy, which injects the API key server-side before routing to Groq or Google. The keys remain hidden from the client browser.
+
+---
+
+## 3. MEDIUM VULNERABILITY: LOCALSTORAGE LIMIT MANIPULATION
+
+*   **Location**: `script.js` (Quota counters `luke_img_count_[UID]_[date]` in `localStorage`).
+*   **Vulnerability**: Daily quotas for guest and registered users are validated and stored on the client side using standard browser storage.
+*   **Impact**: **MEDIUM**. Savvy users can open the browser developer console and change their local storage variables to bypass daily limits.
+*   **Remediation**: Move rate-limiting and quota tracking to your backend API proxy. Keep track of daily request metrics in a database or Redis cache associated with the user's Firebase UID.
