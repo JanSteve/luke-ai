@@ -289,7 +289,6 @@ function updateHomeGreeting(name: string) {
 // NAVIGATION & ROUTING ENGINE (PUBLIC VS AUTHENTICATED)
 // ====================================================
 function navigateToRoute(route: string) {
-  // Support both clean hash routing (e.g. #/app/chat -> /app/chat)
   let normalizedRoute = route;
   if (!normalizedRoute.startsWith("/")) {
     normalizedRoute = "/" + normalizedRoute;
@@ -439,6 +438,7 @@ async function initWorkspaceData() {
     await loadMemories();
     await loadLibrary();
     await loadGithubStatus();
+    loadSavedConversations();
   } catch (err) {
     console.error("[Workspace Init Error]:", err);
   }
@@ -927,7 +927,7 @@ function showCitationPopup(cit: any, anchor: HTMLElement) {
 // COMMAND PALETTE ACTIONS CONTROLLER
 // ====================================================
 const commands = [
-  { text: "New Conversation", icon: "chat_bubble", action: () => { navigateToRoute("/app/chat"); } },
+  { text: "New Conversation", icon: "chat_bubble", action: () => { handleNewConversationTrigger(); } },
   { text: "Go to Projects Workspaces", icon: "folder", action: () => { navigateToRoute("/app/projects"); } },
   { text: "Open Context Library", icon: "local_library", action: () => { navigateToRoute("/app/library"); } },
   { text: "Manage Skills Extensions", icon: "psychology", action: () => { navigateToRoute("/app/skills"); } },
@@ -998,7 +998,204 @@ function toggleThemeMode() {
 }
 
 // ====================================================
-// CHAT INTERACTION & STREAMS
+// CONVERSATION HISTORIES & PERSISTED THREADS
+// ====================================================
+interface Conversation {
+  id: string;
+  title: string;
+  history: Array<{ sender: string; content: string }>;
+}
+
+let conversationsList: Conversation[] = [];
+let activeConversationId: string | null = null;
+
+function loadSavedConversations() {
+  const data = localStorage.getItem("luke_conversations");
+  if (data) {
+    try {
+      conversationsList = JSON.parse(data);
+    } catch (e) {
+      conversationsList = [];
+    }
+  }
+  renderConversationsSidebar();
+}
+
+function saveConversationsToStorage() {
+  localStorage.setItem("luke_conversations", JSON.stringify(conversationsList));
+  renderConversationsSidebar();
+}
+
+function renderConversationsSidebar() {
+  const sidebarList = document.getElementById("sidebar-conversations-list");
+  if (!sidebarList) return;
+  sidebarList.innerHTML = "";
+  
+  if (conversationsList.length === 0) {
+    sidebarList.innerHTML = `<div style="color: var(--text-muted); font-style: italic; font-size: 0.78rem; padding: 8px 12px;">No active chats</div>`;
+    return;
+  }
+  
+  conversationsList.forEach(conv => {
+    const item = document.createElement("div");
+    item.className = `sidebar-thread-item ${activeConversationId === conv.id ? "active" : ""}`;
+    
+    item.innerHTML = `
+      <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px;">
+        ${conv.title}
+      </span>
+      <button class="btn-delete-thread" data-id="${conv.id}">
+        <span class="material-symbols-outlined" style="font-size: 14px;">delete</span>
+      </button>
+    `;
+    
+    item.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      if (target.closest(".btn-delete-thread")) return;
+      selectConversationThread(conv.id);
+    });
+    
+    sidebarList.appendChild(item);
+  });
+  
+  // Bind delete buttons
+  sidebarList.querySelectorAll(".btn-delete-thread").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const id = btn.getAttribute("data-id");
+      if (id) {
+        conversationsList = conversationsList.filter(c => c.id !== id);
+        if (activeConversationId === id) {
+          activeConversationId = null;
+          clearChatWindow();
+        }
+        saveConversationsToStorage();
+      }
+    });
+  });
+}
+
+function selectConversationThread(id: string) {
+  const conv = conversationsList.find(c => c.id === id);
+  if (!conv) return;
+  
+  activeConversationId = id;
+  clearChatWindow();
+  
+  state.chatHistory = [...conv.history];
+  
+  const historyContainer = DOM.chatHistory;
+  historyContainer.innerHTML = "";
+  
+  conv.history.forEach(msg => {
+    const bubble = document.createElement("div");
+    bubble.className = `message-bubble ${msg.sender}`;
+    const avatar = document.createElement("div");
+    avatar.className = "message-avatar";
+    avatar.textContent = msg.sender === "user" ? "U" : "L";
+    
+    const content = document.createElement("div");
+    content.className = "message-content";
+    content.innerHTML = msg.content;
+    
+    bubble.appendChild(avatar);
+    bubble.appendChild(content);
+    historyContainer.appendChild(bubble);
+  });
+  
+  historyContainer.scrollTop = historyContainer.scrollHeight;
+  renderConversationsSidebar();
+  navigateToRoute("/app/chat");
+}
+
+function clearChatWindow() {
+  state.chatHistory = [];
+  DOM.chatHistory.innerHTML = `
+    <div class="message-bubble assistant">
+      <div class="message-avatar">L</div>
+      <div class="message-content">
+        I am your active intelligence layer. I can parse indexed project documents, research recent topics, and coordinate external tools securely. How shall we begin?
+      </div>
+    </div>
+  `;
+}
+
+function handleNewConversationTrigger() {
+  activeConversationId = null;
+  clearChatWindow();
+  renderConversationsSidebar();
+  navigateToRoute("/app/chat");
+}
+
+function saveConversationThread(userQuery: string) {
+  if (!activeConversationId) {
+    activeConversationId = "conv-" + Date.now();
+    const title = userQuery.length > 25 ? userQuery.substring(0, 25) + "..." : userQuery;
+    conversationsList.unshift({
+      id: activeConversationId,
+      title,
+      history: []
+    });
+  }
+}
+
+function updateActiveThreadHistory() {
+  if (activeConversationId) {
+    const conv = conversationsList.find(c => c.id === activeConversationId);
+    if (conv) {
+      conv.history = [...state.chatHistory];
+      saveConversationsToStorage();
+    }
+  }
+}
+
+// ====================================================
+// FILE ATTACHMENTS & PARSING CONTROLLERS
+// ====================================================
+interface AttachedFile {
+  name: string;
+  type: string;
+  content: string;
+  dataUrl?: string; // For images previews
+}
+
+let attachedFiles: AttachedFile[] = [];
+
+function renderAttachmentPreviews() {
+  const attachmentContainer = document.getElementById("attachment-previews-container") as HTMLDivElement;
+  if (!attachmentContainer) return;
+  attachmentContainer.innerHTML = "";
+  
+  attachedFiles.forEach((file, index) => {
+    const chip = document.createElement("div");
+    chip.className = "attachment-preview-chip";
+    
+    if (file.type.startsWith("image/") && file.dataUrl) {
+      chip.innerHTML = `
+        <img src="${file.dataUrl}">
+        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 90px;">${file.name}</span>
+        <button class="btn-remove-attachment" data-index="${index}" style="margin-left: 4px; color: var(--text-muted); font-weight: 700; font-size: 1rem; border: none; background: transparent; cursor: pointer;">&times;</button>
+      `;
+    } else {
+      chip.innerHTML = `
+        <span class="material-symbols-outlined" style="font-size: 16px; color: var(--color-primary-dim);">description</span>
+        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 90px;">${file.name}</span>
+        <button class="btn-remove-attachment" data-index="${index}" style="margin-left: 4px; color: var(--text-muted); font-weight: 700; font-size: 1rem; border: none; background: transparent; cursor: pointer;">&times;</button>
+      `;
+    }
+    
+    chip.querySelector(".btn-remove-attachment")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      attachedFiles.splice(index, 1);
+      renderAttachmentPreviews();
+    });
+    
+    attachmentContainer.appendChild(chip);
+  });
+}
+
+// ====================================================
+// CHAT INTERACTION UTILS
 // ====================================================
 function createEmptyMessageBubble(sender: "user" | "assistant"): HTMLDivElement {
   const bubble = document.createElement("div");
@@ -1017,12 +1214,6 @@ function createEmptyMessageBubble(sender: "user" | "assistant"): HTMLDivElement 
   DOM.chatHistory.appendChild(bubble);
   DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
   return content;
-}
-
-function appendUserMessage(text: string) {
-  const content = createEmptyMessageBubble("user");
-  content.textContent = text;
-  state.chatHistory.push({ sender: "user", content: text });
 }
 
 function renderResolvedContext(context: ResolvedContextData) {
@@ -1073,12 +1264,44 @@ function renderResolvedContext(context: ResolvedContextData) {
   }
 }
 
+// ====================================================
+// CHAT INTERACTION & STREAMS
+// ====================================================
 function simulateAgentExecution(userQuery: string) {
   const startTime = performance.now();
   
-  // 1. Append user prompt
-  appendUserMessage(userQuery);
+  // 1. Construct final query combining files groundings
+  let queryText = userQuery;
+  let attachedPreviewsHtml = "";
+  
+  if (attachedFiles.length > 0) {
+    let fileBlocks = "";
+    attachedFiles.forEach(file => {
+      if (file.type.startsWith("image/")) {
+        fileBlocks += `[Uploaded Image Reference: ${file.name}]\n`;
+        attachedPreviewsHtml += `<div style="border-radius: 8px; overflow: hidden; border: 1px solid var(--border-medium); margin-top: 8px; max-width: 240px;"><img src="${file.dataUrl}" style="width: 100%; display: block;"></div>`;
+      } else {
+        fileBlocks += `[Uploaded Reference Document: ${file.name}]\nContent:\n${file.content}\n[End Reference Document]\n\n`;
+        attachedPreviewsHtml += `<div style="padding: 6px 10px; background: var(--bg-surface-elevated); border: 1px solid var(--border-light); border-radius: 6px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; max-width: 240px;"><span class="material-symbols-outlined" style="font-size: 16px; color: var(--color-primary-dim);">description</span><span>${file.name}</span></div>`;
+      }
+    });
+    queryText = `${fileBlocks}User Prompt: ${userQuery}`;
+  }
+  
+  attachedFiles = [];
+  renderAttachmentPreviews();
+  
+  // 2. Append user prompt bubble
+  const userBubbleContent = createEmptyMessageBubble("user");
+  userBubbleContent.textContent = userQuery;
+  if (attachedPreviewsHtml) {
+    userBubbleContent.innerHTML += attachedPreviewsHtml;
+  }
+  
+  state.chatHistory.push({ sender: "user", content: userBubbleContent.innerHTML });
   navigateToRoute("/app/chat");
+  
+  saveConversationThread(userQuery);
   
   // 2. Setup Activity progress card
   const activityTracker = document.querySelector(".activity-card") as HTMLElement;
@@ -1096,7 +1319,7 @@ function simulateAgentExecution(userQuery: string) {
 
   // 4. Dispatch live stream request to backend server
   APIService.streamChat(
-    userQuery,
+    queryText,
     state.chatHistory.slice(0, -1),
     state.isGuest,
     state.activeProjectId,
@@ -1251,6 +1474,7 @@ function simulateAgentExecution(userQuery: string) {
             const res = await APIService.approveToolCall(payload.toolCallId, true, payload.toolName, payload.arguments, state.activeProjectId, state.isGuest);
             assistantBubbleContent.innerHTML = res.content;
             state.chatHistory.push({ sender: "assistant", content: res.content });
+            updateActiveThreadHistory();
           } catch (err: any) {
             assistantBubbleContent.textContent = `Action failed: ${err.message || "Unknown error."}`;
             assistantBubbleContent.style.color = "var(--color-error)";
@@ -1265,6 +1489,7 @@ function simulateAgentExecution(userQuery: string) {
             const res = await APIService.approveToolCall(payload.toolCallId, false, payload.toolName, payload.arguments, state.activeProjectId, state.isGuest);
             assistantBubbleContent.innerHTML = res.content;
             state.chatHistory.push({ sender: "assistant", content: res.content });
+            updateActiveThreadHistory();
           } catch (err: any) {
             assistantBubbleContent.textContent = `Cancellation report failed: ${err.message}`;
           }
@@ -1285,8 +1510,7 @@ function simulateAgentExecution(userQuery: string) {
         // Post-processing inline citation link markers [1] in text
         if (currentCitations.length > 0) {
           const text = assistantBubbleContent.innerHTML;
-          // Regex matching [1], [2] etc.
-          const replaced = text.replace(/\[(\d+)\]/g, (match, idx) => {
+          const replaced = text.replace(/\[(\d+)\]/g, (match: string, idx: string) => {
             const cIndex = parseInt(idx);
             const exists = currentCitations.some(c => c.index === cIndex);
             if (exists) {
@@ -1298,8 +1522,8 @@ function simulateAgentExecution(userQuery: string) {
 
           // Attach click triggers to markers
           const markers = assistantBubbleContent.querySelectorAll(".chat-citation-marker");
-          markers.forEach(m => {
-            m.addEventListener("click", (e) => {
+          markers.forEach((m: Element) => {
+            m.addEventListener("click", (e: Event) => {
               e.preventDefault();
               const cIndex = parseInt(m.getAttribute("data-index") || "0");
               const cit = currentCitations.find(c => c.index === cIndex);
@@ -1309,6 +1533,8 @@ function simulateAgentExecution(userQuery: string) {
             });
           });
         }
+
+        updateActiveThreadHistory();
 
         const endTime = performance.now();
         const duration = Math.round(endTime - startTime);
@@ -1438,6 +1664,57 @@ function setupInteractionListeners() {
   document.getElementById("btn-toggle-theme")?.addEventListener("click", () => {
     toggleThemeMode();
   });
+
+  // Connect File input trigger inside chat views
+  const chatFileInput = document.getElementById("chat-file-input") as HTMLInputElement;
+  const btnChatAttach = document.getElementById("btn-chat-attach") as HTMLButtonElement;
+  btnChatAttach?.addEventListener("click", () => {
+    chatFileInput?.click();
+  });
+
+  chatFileInput?.addEventListener("change", async () => {
+    const files = chatFileInput.files;
+    if (!files) return;
+    
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (file.size > 10 * 1024 * 1024) {
+        alert(`File ${file.name} exceeds the 10MB limit.`);
+        continue;
+      }
+      
+      let content = "";
+      let dataUrl: string | undefined;
+      
+      if (file.type.startsWith("image/")) {
+        dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.readAsDataURL(file);
+        });
+        content = "[Image Base64 Encoded]";
+      } else if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        content = await parsePDFDocument(file);
+      } else {
+        content = await file.text();
+      }
+      
+      attachedFiles.push({
+        name: file.name,
+        type: file.type,
+        content,
+        dataUrl
+      });
+    }
+    
+    chatFileInput.value = "";
+    renderAttachmentPreviews();
+  });
+
+  // Sidebar New Chat button trigger
+  document.getElementById("btn-new-chat")?.addEventListener("click", () => {
+    handleNewConversationTrigger();
+  });
 }
 
 // ====================================================
@@ -1445,7 +1722,6 @@ function setupInteractionListeners() {
 // ====================================================
 function setupGlobalKeybindings() {
   window.addEventListener("keydown", (e) => {
-    // Cmd+K (Mac) or Ctrl+K (Windows/Linux) triggers Command Palette
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       const palette = document.getElementById("command-palette");
@@ -1453,7 +1729,6 @@ function setupGlobalKeybindings() {
       toggleCommandPalette(!!isHidden);
     }
     
-    // Escape key closes overlay drawers
     if (e.key === "Escape") {
       toggleCommandPalette(false);
       const popup = document.getElementById("citation-popup") as HTMLDivElement;
@@ -1461,7 +1736,6 @@ function setupGlobalKeybindings() {
     }
   });
 
-  // Bind Command Palette search text inputs
   document.getElementById("cmd-palette-input")?.addEventListener("input", (e) => {
     const text = (e.target as HTMLInputElement).value;
     renderCommandPaletteItems(text);

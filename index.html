@@ -97,6 +97,10 @@
       
       <!-- Workspace View Navigation -->
       <nav class="sidebar-nav">
+        <button id="btn-new-chat" class="btn-send" style="margin-bottom: 12px; display: flex; gap: 8px; width: 100%; border-radius: 6px; justify-content: center; height: 38px; font-size: 0.85rem; font-weight: 600;">
+          <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
+          <span>New Chat</span>
+        </button>
         <a href="#home" class="nav-item active" data-route="home">
           <span class="material-symbols-outlined">dashboard</span>
           <span>Home</span>
@@ -138,6 +142,12 @@
           <span>Settings</span>
         </a>
       </nav>
+      
+      <!-- Recent Conversations List -->
+      <div class="sidebar-section-title" style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 20px; margin-top: 8px;">Recent Chats</div>
+      <div id="sidebar-conversations-list" style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px; max-height: 160px; overflow-y: auto; margin-bottom: 8px;">
+        <div style="color: var(--text-muted); font-style: italic; font-size: 0.78rem; padding: 8px 12px;">No active chats</div>
+      </div>
       
       <!-- Sidebar Footer User Profile -->
       <div class="sidebar-footer">
@@ -267,9 +277,17 @@
               
               <div class="chat-input-wrapper">
                 <div class="main-input-container">
+                  <!-- File attachment previews list -->
+                  <div id="attachment-previews-container" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;"></div>
+                  
                   <textarea id="chat-textarea" class="main-textarea" placeholder="Ask LUKE anything..."></textarea>
                   <div class="input-controls">
-                    <div class="input-controls-left" style="display: flex; gap: 8px;">
+                    <div class="input-controls-left" style="display: flex; gap: 8px; align-items: center;">
+                      <input type="file" id="chat-file-input" multiple style="display: none;" accept=".txt,.md,.csv,.json,.pdf,image/*">
+                      <button id="btn-chat-attach" class="control-btn" title="Attach Document or Image">
+                        <span class="material-symbols-outlined">attach_file</span>
+                        <span>Attach</span>
+                      </button>
                       <button id="btn-toggle-inspector" class="control-btn">
                         <span class="material-symbols-outlined">analytics</span>
                         <span>Inspector</span>
