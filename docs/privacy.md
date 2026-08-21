@@ -29,3 +29,11 @@ The application architecture must expose a unified "Privacy Center" setting tab 
 
 ### 4. Data Portability
 *   **Action**: One-click option to download a structured JSON file containing all user-created conversations, projects, list of document indices, and activity logs.
+
+---
+
+## 3. SEARCH ENGINE & WEB RETRIEVAL PRIVACY BOUNDARIES
+
+When performing live research tasks:
+*   **Prompt Sanitization**: Stored workspace documents, instructions, and user memories are strictly withheld from search queries.
+*   **Minimalist Queries**: The search query dispatched to Tavily or Serper contains only the immediate query string typed by the user, protecting context databases from crawling profiles.

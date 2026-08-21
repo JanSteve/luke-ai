@@ -153,5 +153,13 @@ LUKE isolates tools (actions) from skills (cognitive workflows) and connectors (
 *   **Connectors**: Bridges that store OAuth sessions and credentials securely.
 *   **Permission Engine**: Validates every tool execution request against the tool's risk level. MEDIUM-risk WRITE actions are suspended, prompting the user for approval.
 
+---
+
+## 7. LIVE RESEARCH ENGINE
+
+LUKE integrates a pluggable `ResearchEngine` that answers queries using fresh information before dispatching system prompts to reasoning models:
+*   **Pluggable Adapters**: Normalizes outputs from Tavily, Serper, and Wikipedia.
+*   **Grounding constraint**: Injects ranked snippets into the Context Engine, enforcing strict URL verification to prevent hallucinations.
+
 
 

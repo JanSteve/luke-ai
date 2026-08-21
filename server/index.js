@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import admin from "firebase-admin";
 import jsonwebtoken from "jsonwebtoken";
 import { DatabaseSync } from "node:sqlite";
+import { classifyQuery, ResearchEngine } from "./research.js";
 
 // Load environment variables
 dotenv.config();
@@ -553,6 +554,28 @@ ToolRegistry.register({
   }
 });
 
+// 9. research_web
+ToolRegistry.register({
+  id: "research_web",
+  name: "Web Research Engine",
+  description: "Queries web search engines for fresh, live groundings on recent events.",
+  category: "research",
+  riskLevel: "low",
+  inputSchema: {
+    type: "object",
+    properties: {
+      query: { type: "string" },
+      domains: { type: "array", items: { type: "string" } }
+    },
+    required: ["query"]
+  },
+  async execute(args, context) {
+    const engine = new ResearchEngine();
+    const results = await engine.performResearch(args.query, "RECENT", args.domains || []);
+    return results.map(r => ({ title: r.title, url: r.url, excerpt: r.snippet }));
+  }
+});
+
 // ====================================================
 // CONNECTOR API ENDPOINTS
 // ====================================================
@@ -780,9 +803,10 @@ app.post("/api/chat", authenticateToken, async (req, res) => {
   res.write(`data: ${JSON.stringify({ type: "context_resolved", context: contextRes })}\n\n`);
 
   // 2. INTENT & TOOL DETECTION CLASS-IFIER
-  const normalizedPrompt = prompt.toLowerCase().trim();
+  const queryType = classifyQuery(prompt);
   let intent = "static";
   
+  const normalizedPrompt = prompt.toLowerCase().trim();
   if (
     normalizedPrompt.includes("create an image") ||
     normalizedPrompt.includes("generate an image") ||
@@ -790,15 +814,7 @@ app.post("/api/chat", authenticateToken, async (req, res) => {
     normalizedPrompt.includes("draw a")
   ) {
     intent = "media";
-  } else if (
-    normalizedPrompt.includes("latest") ||
-    normalizedPrompt.includes("news") ||
-    normalizedPrompt.includes("current") ||
-    normalizedPrompt.includes("today") ||
-    normalizedPrompt.includes("recent") ||
-    normalizedPrompt.includes("weather") ||
-    normalizedPrompt.includes("price")
-  ) {
+  } else if (queryType !== "STATIC") {
     intent = "live";
   }
 
@@ -887,10 +903,28 @@ app.post("/api/chat", authenticateToken, async (req, res) => {
 
   if (intent === "live") {
     res.write(`data: ${JSON.stringify({ type: "status", status: "Searching current sources..." })}\n\n`);
-    citations = await searchWikipedia(prompt);
     
+    const domains = [];
+    if (queryType === "SOURCE-SPECIFIC") {
+      const domainMatch = prompt.match(/\b([\w-]+\.(?:com|org|net|gov|edu|io))\b/);
+      if (domainMatch) domains.push(domainMatch[1]);
+    }
+
+    const engine = new ResearchEngine();
+    const researchResults = await engine.performResearch(prompt, queryType, domains);
+
+    res.write(`data: ${JSON.stringify({ type: "status", status: "Reviewing sources..." })}\n\n`);
+    await new Promise(r => setTimeout(r, 400));
+    res.write(`data: ${JSON.stringify({ type: "status", status: "Comparing evidence..." })}\n\n`);
+
+    citations = researchResults.map((r, idx) => ({
+      index: idx + 1,
+      title: r.title,
+      url: r.url,
+      snippet: r.snippet
+    }));
+
     if (citations.length > 0) {
-      res.write(`data: ${JSON.stringify({ type: "status", status: "Analyzing sources..." })}\n\n`);
       const contextBlocks = citations.map(c => `[Source ${c.index}] Title: ${c.title}\nURL: ${c.url}\nContent Snippet: ${c.snippet}`).join("\n\n");
       
       finalSystemPrompt += `\n\nYou are grounded in the following live search results. Synthesize them to answer the user query.
@@ -899,7 +933,8 @@ Use inline citations like [1] or [2] matching the source index numbers when refe
 Search Context:
 ${contextBlocks}`;
     } else {
-      finalSystemPrompt += `\n\nNo live search results could be retrieved. Answer the user query using your best knowledge.`;
+      res.write(`data: ${JSON.stringify({ type: "token", token: "I couldn't verify this with current sources." })}\n\n`);
+      return res.end();
     }
   }
 

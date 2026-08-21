@@ -80,5 +80,10 @@ To prevent cross-origin data leaks, the server-side API gateway restricts CORS h
 *   **Zero Client Exposure**: The client application never receives, logs, or caches tokens in `localStorage`. 
 *   **User Ownership Boundary**: All SQL statements verifying connector accounts must match both the `user_id` and the verified Firebase UID, preventing cross-user session hijacking.
 
+### 4. Research Scraping Boundaries
+*   **No Credentials Exposure**: API keys for Tavily and Serper are stored strictly on the server-side environment variables and are never sent to the client.
+*   **Timeout & Signal Locks**: Web retrievals use strict `AbortController` timeouts of 3000ms. This prevents denial-of-service hanging conditions on unresponsive host servers.
+*   **Data Leak Protection**: Local document text chunks and custom memories are never sent to external search providers; queries are scoped purely to the minimum string terms needed.
+
 
 

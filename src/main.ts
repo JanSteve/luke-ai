@@ -136,7 +136,10 @@ const DOM = {
   githubTokenInput: document.getElementById("github-token-input") as HTMLInputElement,
   btnConnectGithub: document.getElementById("btn-connect-github") as HTMLButtonElement,
   btnDisconnectGithub: document.getElementById("btn-disconnect-github") as HTMLButtonElement,
-  githubConnectStatus: document.getElementById("github-connect-status") as HTMLDivElement
+  githubConnectStatus: document.getElementById("github-connect-status") as HTMLDivElement,
+
+  // PHASE 5 DOM INJECTIONS
+  inspectorSources: document.getElementById("inspector-sources") as HTMLDivElement
 };
 
 // ====================================================
@@ -856,6 +859,39 @@ async function loadGithubStatus() {
 }
 
 // ====================================================
+// CITATION DETAILS MODAL POPUP PREVIEW ACTIONS
+// ====================================================
+function showCitationPopup(cit: any, anchor: HTMLElement) {
+  const popup = document.getElementById("citation-popup") as HTMLDivElement;
+  const title = document.getElementById("citation-popup-title") as HTMLDivElement;
+  const domain = document.getElementById("citation-popup-domain") as HTMLDivElement;
+  const excerpt = document.getElementById("citation-popup-excerpt") as HTMLDivElement;
+  const dateText = document.getElementById("citation-popup-date") as HTMLSpanElement;
+  const link = document.getElementById("citation-popup-link") as HTMLAnchorElement;
+  
+  if (!popup || !title || !domain || !excerpt || !link) return;
+
+  title.textContent = cit.title;
+  try {
+    domain.textContent = new URL(cit.url).hostname;
+  } catch (e) {
+    domain.textContent = cit.url;
+  }
+  excerpt.textContent = cit.snippet || "No snippet detail crawled.";
+  link.href = cit.url;
+  
+  if (dateText) {
+    dateText.textContent = cit.publishedAt ? `Published: ${cit.publishedAt}` : "Published: Unknown";
+  }
+  
+  // Position popup near anchor
+  const rect = anchor.getBoundingClientRect();
+  popup.style.left = `${Math.min(window.innerWidth - 340, rect.left)}px`;
+  popup.style.top = `${rect.bottom + window.scrollY + 8}px`;
+  popup.style.display = "block";
+}
+
+// ====================================================
 // CHAT INTERACTION & STREAMS
 // ====================================================
 function createEmptyMessageBubble(sender: "user" | "assistant"): HTMLDivElement {
@@ -883,7 +919,6 @@ function appendUserMessage(text: string) {
   state.chatHistory.push({ sender: "user", content: text });
 }
 
-// Context Drawer population helpers
 function renderResolvedContext(context: ResolvedContextData) {
   if (DOM.inspectorTokens) {
     DOM.inspectorTokens.innerHTML = `Prompt tokens: ~${Math.round(context.projectName.length / 4)}<br>Context tokens: ~${context.tokens}`;
@@ -951,6 +986,8 @@ function simulateAgentExecution(userQuery: string) {
   // 3. Create placeholder bubble for assistant response
   const assistantBubbleContent = createEmptyMessageBubble("assistant");
   
+  let currentCitations: Citation[] = [];
+
   // 4. Dispatch live stream request to backend server
   APIService.streamChat(
     userQuery,
@@ -974,6 +1011,46 @@ function simulateAgentExecution(userQuery: string) {
         DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
       },
       onCitations(citationsList: Citation[]) {
+        currentCitations = citationsList;
+        
+        // Render in sources inspector
+        if (DOM.inspectorSources) {
+          DOM.inspectorSources.innerHTML = "";
+          if (citationsList.length === 0) {
+            DOM.inspectorSources.innerHTML = `<div style="color: var(--text-muted); font-style: italic;">No search queries executed.</div>`;
+          } else {
+            citationsList.forEach(cit => {
+              const item = document.createElement("div");
+              item.style.padding = "6px";
+              item.style.background = "var(--bg-surface)";
+              item.style.borderRadius = "4px";
+              item.style.border = "1px solid var(--border-light)";
+              item.innerHTML = `
+                <strong style="display: block; font-size: 0.8rem; color: var(--color-primary-dim); margin-bottom: 2px;">
+                  [${cit.index}] ${cit.title}
+                </strong>
+                <span style="font-size: 0.72rem; color: var(--text-muted); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px;">
+                  ${cit.url}
+                </span>
+                <button class="control-btn btn-view-citation" data-index="${cit.index}" style="padding: 2px 6px; font-size: 0.72rem; border-radius: 4px;">View Excerpt</button>
+              `;
+              DOM.inspectorSources.appendChild(item);
+            });
+            
+            const viewBtns = DOM.inspectorSources.querySelectorAll(".btn-view-citation");
+            viewBtns.forEach(btn => {
+              btn.addEventListener("click", () => {
+                const idx = parseInt(btn.getAttribute("data-index") || "0");
+                const cit = citationsList.find(c => c.index === idx);
+                if (cit) {
+                  showCitationPopup(cit, btn as HTMLElement);
+                }
+              });
+            });
+          }
+        }
+
+        // Render inline citation tags
         const citContainer = document.createElement("div");
         citContainer.style.marginTop = "12px";
         citContainer.style.borderTop = "1px solid var(--border-light)";
@@ -1039,7 +1116,6 @@ function simulateAgentExecution(userQuery: string) {
         loadLibrary();
       },
       onApprovalRequired(payload) {
-        // Halt and display permission approval confirmation card modal
         if (activityTracker) activityTracker.style.display = "none";
         
         if (DOM.approvalModalOverlay) {
@@ -1052,7 +1128,6 @@ function simulateAgentExecution(userQuery: string) {
           DOM.approvalToolArgs.textContent = `Repository: ${payload.arguments.repo}\nTitle: "${payload.arguments.title}"\nAction Type: WRITE`;
         }
 
-        // Remove previous listeners
         const newAllow = DOM.btnApprovalAllow.cloneNode(true) as HTMLButtonElement;
         const newDeny = DOM.btnApprovalDeny.cloneNode(true) as HTMLButtonElement;
         
@@ -1097,11 +1172,38 @@ function simulateAgentExecution(userQuery: string) {
         }
       },
       onComplete() {
-        // Update history cache (only if not waiting for approvals)
         if (!DOM.approvalModalOverlay || DOM.approvalModalOverlay.style.display !== "flex") {
           state.chatHistory.push({ sender: "assistant", content: assistantBubbleContent.textContent || "" });
         }
         
+        // Post-processing inline citation link markers [1] in text
+        if (currentCitations.length > 0) {
+          const text = assistantBubbleContent.innerHTML;
+          // Regex matching [1], [2] etc.
+          const replaced = text.replace(/\[(\d+)\]/g, (match, idx) => {
+            const cIndex = parseInt(idx);
+            const exists = currentCitations.some(c => c.index === cIndex);
+            if (exists) {
+              return `<a href="#" class="chat-citation-marker" data-index="${cIndex}" style="color: var(--color-primary-dim); font-weight: 700; text-decoration: underline; margin: 0 2px;">[${cIndex}]</a>`;
+            }
+            return match;
+          });
+          assistantBubbleContent.innerHTML = replaced;
+
+          // Attach click triggers to markers
+          const markers = assistantBubbleContent.querySelectorAll(".chat-citation-marker");
+          markers.forEach(m => {
+            m.addEventListener("click", (e) => {
+              e.preventDefault();
+              const cIndex = parseInt(m.getAttribute("data-index") || "0");
+              const cit = currentCitations.find(c => c.index === cIndex);
+              if (cit) {
+                showCitationPopup(cit, m as HTMLElement);
+              }
+            });
+          });
+        }
+
         const endTime = performance.now();
         const duration = Math.round(endTime - startTime);
         updateTelemetry(duration);
@@ -1186,7 +1288,6 @@ function setupInteractionListeners() {
     }
   });
 
-  // Bind GitHub Connector buttons
   DOM.btnConnectGithub.addEventListener("click", async () => {
     const token = DOM.githubTokenInput.value.trim();
     if (!token) {
@@ -1219,6 +1320,12 @@ function setupInteractionListeners() {
     } catch (err: any) {
       alert("Failed to disconnect connector.");
     }
+  });
+
+  // Close citation popup when clicking close button
+  document.getElementById("btn-close-citation")?.addEventListener("click", () => {
+    const popup = document.getElementById("citation-popup") as HTMLDivElement;
+    if (popup) popup.style.display = "none";
   });
 }
 

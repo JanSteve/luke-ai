@@ -1,62 +1,28 @@
-# LUKE AI — Grounded Citation & Source Verification System
+# LUKE AI — Citation & Grounding Pipeline
 
-This document outlines the citation compiling system that grounds responses in verified sources.
-
----
-
-## 1. EVIDENCE GROUNDING ARCHITECTURE
-
-To prevent model hallucinations, any request categorized as `LIVE_RESEARCH` goes through an extraction pipeline before querying the LLM:
-
-```text
-                  User Query
-                      │
-                      ▼
-            Web Search Query Planner
-                      │
-                      ▼
-             Candidate Document Fetch
-            (Wikipedia, DuckDuckGo)
-                      │
-                      ▼
-         Document Chunking & Matching
-         (Extract paragraphs containing
-             relevance metrics)
-                      │
-                      ▼
-           Compile Evidence Context
-                      │
-                      ▼
-        Synthesize Grounded Response
-        (Model references exact [index])
-```
+This document outlines the strict citation grounding rules and visual hoverable tooltip layouts.
 
 ---
 
-## 2. CITATION METADATA CONTRACT
+## 1. STRICT GROUNDING ASSURANCE
 
-Every research-grounded response contains a JSON metadata block mapping inline references to original source URLs:
+LUKE enforces strict factual grounding to prevent hallucinations:
+*   **Retrieved Check**: A citation is only allowed if its source URL was actually retrieved and returned by the active `SearchProvider`. Citations cannot be synthesized or fabricated.
+*   **System Prompts Grounding**: The resolved text segments are appended directly as grounding context inside the system instruction space.
 
-```json
-{
-  "response": "The latest version of the model is v2.5 [1]. It introduced dynamic fallbacks [2].",
-  "citations": [
-    {
-      "index": 1,
-      "title": "Google AI Studio Release Notes",
-      "url": "https://ai.google.dev/release-notes",
-      "snippet": "Gemini 2.5 is now generally available on free tiers."
-    },
-    {
-      "index": 2,
-      "title": "Tauri v2.0 Platform Integration",
-      "url": "https://v2.tauri.app/changelog",
-      "snippet": "Tauri 2 introduces support for mobile platforms and custom notifications."
-    }
-  ]
-}
-```
+---
 
-## 3. UI RENDERING CONTRACTS
-*   **Inline Links**: Inline numbers (e.g. `[1]`) are rendered as clickable buttons. Clicking on them highlights the matching source card in the chat viewport.
-*   **No Hallucinated Citations**: The backend must never generate a citation unless a matching document was retrieved and parsed during the research cycle.
+## 2. CITATION UX LAYOUT
+
+The client application renders a premium visual interaction:
+1.  **Inline Markers**: Citation tags (e.g. `[1]`) in the chat text block are parsed and converted to clickable marker anchors:
+    ```html
+    <a href="#" class="chat-citation-marker" data-index="1">[1]</a>
+    ```
+2.  **Preview Modal Details**: Clicking a marker anchors a fixed modal details popup `#citation-popup` next to the trigger node showing:
+    *   Source Title
+    *   Domain name
+    *   Excerpts of crawled text matching user query terms
+    *   Publication Date (if detected)
+    *   Link to visit the original source url
+3.  **Sources Panel**: Users can expand the **Research Sources** panel inside the Context Drawer to view all references, domain listings, and relevancy rankings.
