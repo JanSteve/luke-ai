@@ -13,8 +13,9 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 
 // Initialize SQLite database
-const db = new DatabaseSync("server/luke.db");
-console.log("[SQLite Database]: Native instance loaded.");
+const dbPath = process.env.VERCEL ? "/tmp/luke.db" : "server/luke.db";
+const db = new DatabaseSync(dbPath);
+console.log(`[SQLite Database]: Native instance loaded at ${dbPath}`);
 
 // Schema initialization
 db.exec(`
@@ -1178,4 +1179,4 @@ if (process.env.NODE_ENV !== "test") {
     console.log(`[LUKE AI Gateway]: Running on port ${PORT}`);
   });
 }
-export { db, ToolRegistry }; // Export db and tool registry for testing
+export { db, ToolRegistry, app };
