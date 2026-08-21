@@ -1,60 +1,115 @@
 <!DOCTYPE html>
-<html lang="en">
+<html class="dark" lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LUKE AI — Your Intelligent Operating Layer</title>
+  <title>LUKE AI — Production-Grade Active Intelligence</title>
   
   <!-- SEO & Brand Metadata -->
   <meta name="description" content="LUKE is an intelligent operating layer that works with you: conversation, live research, context projects, memory, and actions inside one workspace.">
   <meta property="og:title" content="LUKE AI — Your Intelligent Operating Layer">
   <meta property="og:description" content="Decoupled model routing, real-time citation grounding, isolated project environments, and secure write action authorization.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22url(%23g)%22/><defs><linearGradient id=%22g%22 x1=%220%25%22 y1=%220%25%22 x2=%22100%25%22 y2=%22100%25%22><stop offset=%220%25%22 stop-color=%22%235c67f2%22/><stop offset=%22100%25%22 stop-color=%22%233b82f6%22/></linearGradient></defs><text y=%22.9em%22 font-size=%2290%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22bold%22>L</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%237C5CFF%22/><text y=%22.9em%22 font-size=%2290%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22bold%22>L</text></svg>">
   
   <!-- Google Fonts & Material Symbols -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
   
-  <!-- PDF.js CDN stack for client-side document processing -->
+  <!-- Three.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <!-- PDF.js Stack -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
   </script>
+  
+  <!-- Tailwind CSS Integration -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "on-background": "#e2e2e9",
+            "on-primary": "#31009a",
+            "surface-tint": "#cabeff",
+            "surface-dim": "#111318",
+            "surface": "#111318",
+            "surface-container-low": "#1a1b21",
+            "inverse-surface": "#e2e2e9",
+            "primary-fixed": "#e6deff",
+            "on-error": "#690005",
+            "primary": "#cabeff",
+            "outline": "#938ea1",
+            "surface-container": "#1e2025",
+            "surface-container-highest": "#33353a",
+            "secondary-container": "#48494b",
+            "surface-container-high": "#282a2f",
+            "surface-bright": "#37393f",
+            "tertiary": "#c8bfff",
+            "on-secondary": "#303033",
+            "inverse-on-surface": "#2e3036",
+            "secondary": "#c7c6c9",
+            "on-surface": "#e2e2e9",
+            "outline-variant": "#484555",
+            "background": "#111318",
+            "on-surface-variant": "#c9c4d8",
+            "error-container": "#93000a",
+            "error": "#ffb4ab",
+            "accent": "#7C5CFF"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.375rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          fontFamily: {
+            sans: ["Inter", "sans-serif"],
+            mono: ["Geist", "monospace"]
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="/src/style.css">
 </head>
-<body>
+<body class="bg-[#08090B] text-[#e2e2e9] font-sans antialiased overflow-x-hidden selection:bg-accent selection:text-white">
 
   <!-- ====================================================
        1. STARTUP BOOTING OVERLAY
        ==================================================== -->
-  <div id="startup-overlay" class="startup-overlay">
-    <div class="startup-logo-wrapper">
-      <div class="startup-logo">L</div>
-      <div class="startup-text">LUKE AI</div>
+  <div id="startup-overlay" class="startup-overlay fixed inset-0 z-[10000] bg-[#040506] flex flex-col items-center justify-center transition-all duration-300">
+    <div class="flex flex-col items-center gap-6">
+      <div class="startup-logo w-14 h-14 bg-gradient-to-br from-accent to-[#AFA3FF] rounded-xl flex items-center justify-center text-white text-2xl font-bold shadow-[0_0_25px_rgba(124,92,255,0.4)]">L</div>
+      <div class="text-xl font-bold tracking-[0.15em] text-white animate-pulse">LUKE AI</div>
     </div>
   </div>
 
   <!-- ====================================================
        2. USER SECURE AUTHENTICATION CARD
        ==================================================== -->
-  <div id="auth-overlay" class="auth-overlay hidden">
-    <div class="auth-card">
-      <div class="auth-logo">L</div>
-      <h2>Welcome to LUKE</h2>
-      <p>Connect your account to access your workspace threads.</p>
+  <div id="auth-overlay" class="auth-overlay fixed inset-0 z-[9999] bg-[#08090B] flex items-center justify-center p-4 hidden">
+    <div class="auth-card w-full max-w-[400px] bg-[#0D0F12] border border-[#23262B] rounded-xl p-8 flex flex-col items-center text-center shadow-2xl">
+      <div class="auth-logo w-12 h-12 bg-gradient-to-br from-accent to-[#AFA3FF] rounded-xl flex items-center justify-center text-white text-xl font-bold mb-6">L</div>
+      <h2 class="text-2xl font-bold text-white mb-2">Welcome to LUKE</h2>
+      <p class="text-sm text-[#c9c4d8] mb-8">Connect your account to access your active workspace threads.</p>
       
-      <button id="btn-google-login" class="btn-google-login">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/button/google/multiple_addresses/1x/btn_google_light_normal_ios.svg" alt="Google">
+      <button id="btn-google-login" class="w-full flex items-center justify-center gap-3 py-3 px-4 bg-[#15171C] border border-[#23262B] hover:border-accent hover:bg-[#08090B] rounded-lg text-white font-semibold text-sm transition-all mb-4">
+        <img class="w-5 h-5" src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/button/google/multiple_addresses/1x/btn_google_light_normal_ios.svg" alt="Google">
         <span>Continue with Google</span>
       </button>
       
-      <button id="btn-guest-login" class="btn-guest-login">
+      <button id="btn-guest-login" class="w-full py-3 text-xs text-outline hover:text-white font-medium transition-colors">
         Continue as Guest (Metered Workspace)
       </button>
       
-      <button id="btn-auth-back" class="btn-guest-login" style="margin-top: 8px;">
+      <button id="btn-auth-back" class="w-full py-2 text-xs text-outline hover:text-white font-medium transition-colors mt-2">
         Back to Overview
       </button>
     </div>
@@ -63,658 +118,768 @@
   <!-- ====================================================
        3. PUBLIC MARKETING SITE HEADER
        ==================================================== -->
-  <header id="marketing-nav" class="marketing-nav">
-    <div class="nav-brand">
-      <div class="nav-brand-logo">L</div>
-      <span>LUKE AI</span>
+  <nav id="marketing-nav" class="fixed top-0 left-0 right-0 z-50 bg-[#0D0F12]/80 border-b border-[#23262B] backdrop-blur-md transition-all">
+    <div class="max-w-[1440px] mx-auto px-6 md:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded bg-gradient-to-br from-accent to-[#AFA3FF] flex items-center justify-center text-white text-lg font-bold">L</div>
+        <span class="font-bold text-lg text-white tracking-tighter">LUKE AI</span>
+      </div>
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#marketing" class="nav-link-item text-sm text-[#c9c4d8] hover:text-white transition-colors active">Product</a>
+        <a href="#download" class="nav-link-item text-sm text-[#c9c4d8] hover:text-white transition-colors">Download</a>
+      </div>
+      <div class="flex items-center gap-4">
+        <button id="btn-nav-signin" class="text-sm font-semibold text-[#c9c4d8] hover:text-white transition-colors">Sign In</button>
+        <button class="bg-accent hover:brightness-110 hover:shadow-[0_0_20px_rgba(124,92,255,0.3)] text-white px-4 py-2 rounded text-sm font-semibold transition-all">Start with LUKE</button>
+      </div>
     </div>
-    <div class="nav-links">
-      <a href="#marketing" class="nav-link-item active">Product</a>
-      <a href="#download" class="nav-link-item">Download</a>
-      <button id="btn-nav-signin" class="btn-signin-nav">Sign In</button>
-    </div>
-  </header>
+  </nav>
 
   <!-- ====================================================
-       4. AUTHENTICATED WORKSPACE RUNTIME
+       4. PUBLIC MARKETING WEBPAGE VIEWS
        ==================================================== -->
-  <div id="app" class="hidden">
-    
-    <!-- Collapsible Sidebar Menu -->
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <div class="sidebar-brand">
-          <div class="sidebar-logo">L</div>
-          <div class="sidebar-brand-text">
-            <h1>LUKE AI</h1>
-            <p>Operating Layer</p>
+  <div id="marketing-container" class="marketing-container w-full min-h-screen overflow-y-auto pt-16">
+    <!-- Procedural Shader Canvas -->
+    <div class="fixed inset-0 z-0 pointer-events-none">
+      <canvas class="w-full h-full" id="shader-bg"></canvas>
+    </div>
+
+    <div class="relative z-10 flex flex-col gap-24 max-w-[1440px] mx-auto px-6 md:px-8 pt-16 pb-24">
+      
+      <!-- Hero Showcase -->
+      <section id="marketing-hero" class="flex flex-col md:flex-row items-center justify-between gap-12 min-h-[60vh]">
+        <div class="flex flex-col items-start max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#15171C] border border-[#23262B] mb-8">
+            <div class="w-2 h-2 rounded-full bg-accent animate-pulse shadow-[0_0_8px_#7C5CFF]"></div>
+            <span class="font-mono text-xs text-[#c9c4d8] uppercase tracking-widest">v2.4 Obsidian Core Active</span>
+          </div>
+          <h1 class="text-4xl md:text-6xl font-bold tracking-tighter mb-6 bg-gradient-to-r from-white to-[#a3a3a3] bg-clip-text text-transparent leading-none">
+            An AI workspace that can think, research, create, and act.
+          </h1>
+          <p class="text-lg md:text-xl text-[#c9c4d8] mb-10 leading-relaxed">
+            Production-grade intelligence designed for complex workflows. Not just a chatbot, but a persistent cognitive engine for your professional output.
+          </p>
+          <div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+            <button id="btn-hero-start" class="w-full sm:w-auto bg-accent hover:brightness-110 hover:shadow-[0_0_20px_rgba(124,92,255,0.4)] text-white px-8 py-4 rounded font-semibold transition-all">
+              Start with LUKE
+            </button>
+            <a href="#download" class="w-full sm:w-auto text-center px-8 py-4 rounded border border-[#23262B] bg-[#15171C]/50 hover:bg-[#15171C] text-white font-medium transition-all">
+              Download App
+            </a>
           </div>
         </div>
-        <button id="sidebar-toggle-btn" class="control-btn" title="Collapse Sidebar" style="background: transparent; border: none; padding: 4px;">
-          <span class="material-symbols-outlined" style="font-size: 20px;">menu_open</span>
+        <div class="w-full md:w-1/2 h-[400px] md:h-[500px] relative" id="3d-container">
+          <!-- 3D Node Renders Here -->
+        </div>
+      </section>
+
+      <!-- Problem & Product Pipeline (Bento Grid) -->
+      <section id="marketing-problem" class="flex flex-col gap-12">
+        <div class="flex flex-col gap-2">
+          <h2 class="text-3xl font-bold text-white tracking-tighter">Cognitive Architecture</h2>
+          <p class="text-[#c9c4d8]">Modular components working in unison to process complex instructions.</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Deep Research Card -->
+          <div class="col-span-1 md:col-span-2 bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-8 relative overflow-hidden group hover:border-accent/40 transition-all duration-300">
+            <div class="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+              <span class="material-symbols-outlined text-[120px] text-accent">science</span>
+            </div>
+            <div class="relative z-10 flex flex-col h-full justify-between">
+              <div>
+                <span class="font-mono text-xs text-accent mb-4 block uppercase tracking-wider">Deep Research</span>
+                <h3 class="text-xl font-bold text-white mb-2">Autonomous Data Synthesis</h3>
+                <p class="text-[#c9c4d8] max-w-md">LUKE traverses vast datasets, extracts salient points, and constructs comprehensive briefs without supervision.</p>
+              </div>
+              <div class="mt-8 bg-[#08090B] border border-[#23262B] rounded p-4 font-mono text-xs text-[#c9c4d8]">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse shadow-[0_0_6px_#7C5CFF]"></span>
+                  <span>&gt; INITIATE: recursive_search(query="quantum_computing_trends")</span>
+                </div>
+                <div class="text-outline pl-3">Parsing 4,203 papers...</div>
+                <div class="text-outline pl-3">Synthesizing findings...</div>
+                <div class="text-white pl-3">Brief generated in 4.2s.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Context Card -->
+          <div class="bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-8 flex flex-col justify-between group hover:border-accent/40 transition-all duration-300">
+            <div>
+              <span class="font-mono text-xs text-[#c9c4d8] mb-4 block uppercase tracking-wider group-hover:text-accent">Interaction</span>
+              <h3 class="text-xl font-bold text-white mb-2">Fluid Context</h3>
+              <p class="text-[#c9c4d8]">Maintains infinite context windows across fragmented multi-modal inputs.</p>
+            </div>
+            <div class="mt-8 flex justify-end">
+              <span class="material-symbols-outlined text-5xl text-[#33353a] group-hover:text-accent/50 transition-colors">forum</span>
+            </div>
+          </div>
+
+          <!-- Projects Card -->
+          <div class="bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-8 flex flex-col justify-between group hover:border-accent/40 transition-all duration-300">
+            <div>
+              <span class="font-mono text-xs text-[#c9c4d8] mb-4 block uppercase tracking-wider group-hover:text-accent">Execution</span>
+              <h3 class="text-xl font-bold text-white mb-2">Project Scaffolding</h3>
+              <p class="text-[#c9c4d8]">Automatically structures outputs into viable codebases or reports.</p>
+            </div>
+            <div class="mt-8 flex justify-end">
+              <span class="material-symbols-outlined text-5xl text-[#33353a] group-hover:text-accent/50 transition-colors">folder_open</span>
+            </div>
+          </div>
+
+          <!-- Connectors Card -->
+          <div class="col-span-1 md:col-span-2 bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-8 relative overflow-hidden group hover:border-accent/40 transition-all duration-300">
+            <div class="relative z-10 flex flex-col h-full justify-between">
+              <div>
+                <span class="font-mono text-xs text-accent mb-4 block uppercase tracking-wider">Integration Layer</span>
+                <h3 class="text-xl font-bold text-white mb-2">System-Wide Connectors</h3>
+                <p class="text-[#c9c4d8] max-w-md mb-8">Seamlessly hooks into your existing infrastructure. Pull context from GitHub, Jira, Obsidian, and Notion instantly.</p>
+                <div class="flex gap-4">
+                  <div class="w-12 h-12 rounded border border-[#23262B] bg-[#15171C]/50 flex items-center justify-center hover:border-accent transition-colors">
+                    <span class="material-symbols-outlined text-white">api</span>
+                  </div>
+                  <div class="w-12 h-12 rounded border border-[#23262B] bg-[#15171C]/50 flex items-center justify-center hover:border-accent transition-colors">
+                    <span class="material-symbols-outlined text-white">database</span>
+                  </div>
+                  <div class="w-12 h-12 rounded border border-[#23262B] bg-[#15171C]/50 flex items-center justify-center hover:border-accent transition-colors">
+                    <span class="material-symbols-outlined text-white">cloud</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing & Entitlements Section -->
+      <section id="marketing-pricing" class="flex flex-col gap-12 border-t border-[#23262B] pt-20">
+        <div class="text-center max-w-xl mx-auto">
+          <h2 class="text-3xl font-bold text-white tracking-tighter mb-2">Deployment Tiers</h2>
+          <p class="text-[#c9c4d8]">Select the capacity required for your operational needs.</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+          <!-- Standard -->
+          <div class="bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-8 flex flex-col justify-between hover:border-accent/40 transition-colors">
+            <div>
+              <span class="font-mono text-xs text-[#c9c4d8] uppercase block mb-2">Standard</span>
+              <div class="flex items-baseline gap-2">
+                <span class="text-4xl font-bold text-white">$0</span>
+                <span class="text-xs text-[#c9c4d8]">/month</span>
+              </div>
+              <p class="text-sm text-[#c9c4d8] mt-4">Basic intelligence for individual explorers.</p>
+              <ul class="flex flex-col gap-3 mt-8 text-sm text-[#e2e2e9]">
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[#33353a] text-sm">check</span> Standard Models</li>
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[#33353a] text-sm">check</span> 50 Queries / day</li>
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[#33353a] text-sm">check</span> Basic Context Window</li>
+              </ul>
+            </div>
+            <button class="w-full py-3 mt-8 rounded border border-[#23262B] hover:bg-[#15171C] text-white text-sm font-semibold transition-colors">Get Started</button>
+          </div>
+
+          <!-- Pro -->
+          <div class="bg-[#15171C]/80 border border-accent rounded-xl p-8 flex flex-col justify-between relative shadow-[0_0_30px_rgba(124,92,255,0.15)] transform md:scale-105 z-10">
+            <div class="absolute top-0 right-8 transform -translate-y-1/2 bg-accent text-white px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shadow-[0_0_10px_rgba(124,92,255,0.5)]">Recommended</div>
+            <div>
+              <span class="font-mono text-xs text-accent uppercase block mb-2">Professional</span>
+              <div class="flex items-baseline gap-2">
+                <span class="text-4xl font-bold text-white">$20</span>
+                <span class="text-xs text-[#c9c4d8]">/month</span>
+              </div>
+              <p class="text-sm text-[#c9c4d8] mt-4">Advanced reasoning and integration capabilities.</p>
+              <ul class="flex flex-col gap-3 mt-8 text-sm text-[#e2e2e9]">
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-sm">check</span> LUKE v2.4 Obsidian Core</li>
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-sm">check</span> Unlimited Queries</li>
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-sm">check</span> Infinite Context Window</li>
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-accent text-sm">check</span> 3 System Connectors</li>
+              </ul>
+            </div>
+            <button class="w-full py-3 mt-8 rounded bg-accent hover:brightness-110 text-white text-sm font-semibold transition-all">Upgrade to Pro</button>
+          </div>
+
+          <!-- Enterprise -->
+          <div class="bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-8 flex flex-col justify-between hover:border-accent/40 transition-colors">
+            <div>
+              <span class="font-mono text-xs text-[#c9c4d8] uppercase block mb-2">Enterprise</span>
+              <div class="flex items-baseline gap-2">
+                <span class="text-4xl font-bold text-white">Custom</span>
+              </div>
+              <p class="text-sm text-[#c9c4d8] mt-4">Dedicated instances for organizational deployment.</p>
+              <ul class="flex flex-col gap-3 mt-8 text-sm text-[#e2e2e9]">
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[#33353a] text-sm">check</span> Dedicated Hardware</li>
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[#33353a] text-sm">check</span> Custom Model Fine-tuning</li>
+                <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[#33353a] text-sm">check</span> SSO &amp; Advanced Auth</li>
+              </ul>
+            </div>
+            <button class="w-full py-3 mt-8 rounded border border-[#23262B] hover:bg-[#15171C] text-white text-sm font-semibold transition-colors">Contact Sales</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Platform Downloads Section -->
+      <section id="marketing-download" class="flex flex-col items-center text-center max-w-4xl mx-auto border-t border-[#23262B] pt-20 w-full">
+        <h2 class="text-3xl font-bold text-white tracking-tighter mb-2">Take LUKE with you.</h2>
+        <p class="text-[#c9c4d8]">Native desktop client packages for macOS and Windows</p>
+        
+        <div class="bg-[#0D0F12]/60 border border-[#23262B] p-8 rounded-xl max-w-[500px] w-full my-8 flex flex-col items-center">
+          <div id="detected-platform-info" class="text-accent text-sm font-semibold mb-4">Detecting system...</div>
+          <button id="btn-primary-download" class="bg-accent hover:brightness-110 hover:shadow-[0_0_20px_rgba(124,92,255,0.4)] text-white px-6 py-3 rounded-lg font-semibold inline-flex items-center gap-2 transition-all">
+            <span class="material-symbols-outlined">download</span>
+            <span id="btn-download-label">Download Client</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 w-full mt-6">
+          <div class="bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-6 flex flex-col items-center gap-3">
+            <span class="material-symbols-outlined text-4xl text-[#c9c4d8]">desktop_mac</span>
+            <h4 class="font-bold text-white">macOS Client</h4>
+            <p id="mac-download-status" class="text-xs text-outline">v0.1.0 Apple Silicon / Intel</p>
+          </div>
+          <div class="bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-6 flex flex-col items-center gap-3">
+            <span class="material-symbols-outlined text-4xl text-[#c9c4d8]">desktop_windows</span>
+            <h4 class="font-bold text-white">Windows Client</h4>
+            <p id="win-download-status" class="text-xs text-outline">v0.1.0 x64 MSI Installer</p>
+          </div>
+          <div class="bg-[#0D0F12]/60 border border-[#23262B] rounded-xl p-6 flex flex-col items-center gap-3 opacity-60">
+            <span class="material-symbols-outlined text-4xl text-[#c9c4d8]">phone_iphone</span>
+            <h4 class="font-bold text-white">iOS & Android</h4>
+            <p class="text-xs text-outline">Mobile builds coming soon</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-[#23262B] bg-[#0D0F12]/80 py-12">
+      <div class="max-w-[1440px] mx-auto px-6 md:px-8 text-center text-xs text-outline">
+        <p>© 2026 LUKE AI. Engineered for verification, context isolation, and secure actions. MIT Licensed.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ====================================================
+       5. AUTHENTICATED WORKSPACE RUNTIME
+       ==================================================== -->
+  <div id="app" class="h-screen w-screen flex overflow-hidden hidden">
+    
+    <!-- Sidebar Panel -->
+    <aside class="sidebar w-[240px] h-full shrink-0 border-r border-[#23262B] bg-[#0D0F12] flex flex-col py-6 px-4 z-40 transition-all duration-300">
+      <div class="flex items-center justify-between mb-8 px-2">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded bg-gradient-to-br from-accent to-[#AFA3FF] flex items-center justify-center text-white text-lg font-bold shadow-[0_0_15px_rgba(124,92,255,0.2)]">L</div>
+          <div>
+            <h1 class="font-bold text-sm text-white tracking-tighter leading-none">LUKE AI</h1>
+            <p class="font-mono text-[9px] text-outline uppercase tracking-wider mt-1">v2.4 Obsidian</p>
+          </div>
+        </div>
+        <button id="sidebar-toggle-btn" class="text-outline hover:text-white transition-colors" title="Collapse Sidebar">
+          <span class="material-symbols-outlined text-[20px]">menu_open</span>
         </button>
       </div>
-      
-      <!-- Workspace View Navigation -->
-      <nav class="sidebar-nav">
-        <button id="btn-new-chat" class="btn-send" style="margin-bottom: 12px; display: flex; gap: 8px; width: 100%; border-radius: 6px; justify-content: center; height: 38px; font-size: 0.85rem; font-weight: 600;">
-          <span class="material-symbols-outlined" style="font-size: 16px;">add</span>
-          <span>New Chat</span>
-        </button>
-        <a href="#home" class="nav-item active" data-route="home">
-          <span class="material-symbols-outlined">dashboard</span>
+
+      <!-- Actions & Search -->
+      <button id="btn-new-chat" class="w-full bg-accent hover:bg-[#947dff] active:scale-95 text-white font-medium text-xs py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 mb-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-100 font-bold">
+        <span class="material-symbols-outlined text-[16px]">add</span>
+        <span>New Chat</span>
+      </button>
+
+      <div class="relative mb-6">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-[16px]">search</span>
+        <input class="w-full bg-[#08090B] border border-[#23262B] rounded-lg py-2 pl-9 pr-3 text-xs focus:border-accent text-white placeholder:text-outline/60 placeholder:font-mono transition-colors" placeholder="Search..." type="text"/>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="sidebar-nav flex-1 flex flex-col gap-1 overflow-y-auto mb-6">
+        <a href="#home" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="home">
+          <span class="material-symbols-outlined text-[18px]">dashboard</span>
           <span>Home</span>
         </a>
-        <a href="#chat" class="nav-item" data-route="chat">
-          <span class="material-symbols-outlined">chat_bubble</span>
+        <a href="#chat" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="chat">
+          <span class="material-symbols-outlined text-[18px]">chat_bubble</span>
           <span>Chat</span>
         </a>
-        <a href="#projects" class="nav-item" data-route="projects">
-          <span class="material-symbols-outlined">folder</span>
+        <a href="#projects" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="projects">
+          <span class="material-symbols-outlined text-[18px]">folder</span>
           <span>Projects</span>
         </a>
-        <a href="#library" class="nav-item" data-route="library">
-          <span class="material-symbols-outlined">local_library</span>
+        <a href="#library" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="library">
+          <span class="material-symbols-outlined text-[18px]">local_library</span>
           <span>Library</span>
         </a>
-        <a href="#skills" class="nav-item" data-route="skills">
-          <span class="material-symbols-outlined">psychology</span>
+        <a href="#skills" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="skills">
+          <span class="material-symbols-outlined text-[18px]">psychology</span>
           <span>Skills</span>
         </a>
-        <a href="#connectors" class="nav-item" data-route="connectors">
-          <span class="material-symbols-outlined">hub</span>
+        <a href="#connectors" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="connectors">
+          <span class="material-symbols-outlined text-[18px]">hub</span>
           <span>Connectors</span>
         </a>
-        <a href="#memory" class="nav-item" data-route="memory">
-          <span class="material-symbols-outlined">memory</span>
+        <a href="#memory" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="memory">
+          <span class="material-symbols-outlined text-[18px]">memory</span>
           <span>Memory</span>
         </a>
-        <a href="#tasks" class="nav-item" data-route="tasks">
-          <span class="material-symbols-outlined">assignment</span>
+        <a href="#tasks" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="tasks">
+          <span class="material-symbols-outlined text-[18px]">assignment</span>
           <span>Tasks</span>
         </a>
-        <a href="#activity" class="nav-item" data-route="activity">
-          <span class="material-symbols-outlined">history</span>
+        <a href="#activity" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="activity">
+          <span class="material-symbols-outlined text-[18px]">history</span>
           <span>Activity</span>
         </a>
-        <a href="#settings" class="nav-item" data-route="settings">
-          <span class="material-symbols-outlined">settings</span>
+        <a href="#settings" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-outline font-medium hover:bg-[#15171C] hover:text-white active:scale-[0.98] duration-100 text-xs transition-colors" data-route="settings">
+          <span class="material-symbols-outlined text-[18px]">settings</span>
           <span>Settings</span>
         </a>
       </nav>
-      
-      <!-- Recent Conversations List -->
-      <div class="sidebar-section-title" style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 20px; margin-top: 8px;">Recent Chats</div>
-      <div id="sidebar-conversations-list" style="display: flex; flex-direction: column; gap: 4px; padding: 0 12px; max-height: 160px; overflow-y: auto; margin-bottom: 8px;">
-        <div style="color: var(--text-muted); font-style: italic; font-size: 0.78rem; padding: 8px 12px;">No active chats</div>
+
+      <!-- Sidebar Section Title: Recent chats -->
+      <div class="px-2 mb-2 text-[10px] font-mono text-outline uppercase tracking-wider">Recent Chats</div>
+      <div id="sidebar-conversations-list" class="flex flex-col gap-1 px-1 max-h-[160px] overflow-y-auto mb-6">
+        <div class="text-[11px] text-outline italic px-2 py-1">No active chats</div>
       </div>
-      
-      <!-- Sidebar Footer User Profile -->
-      <div class="sidebar-footer">
-        <div class="user-status-card">
-          <img id="user-avatar" class="user-avatar-img" src="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 fill=%22%235c67f2%22><rect width=%2232%22 height=%2232%22/><text y=%2222%22 x=%228%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22bold%22 font-size=%2218%22>U</text></svg>" alt="User">
-          <div class="user-info">
-            <div id="user-name" class="user-name">Guest User</div>
-            <div class="user-status">
-              <div class="user-status-dot"></div>
-              <span id="user-status-label">Guest Session</span>
+
+      <!-- User Profile Card -->
+      <div class="border-t border-[#23262B] pt-4 mt-auto">
+        <div class="flex items-center gap-3 p-2 bg-[#15171C] border border-[#23262B] rounded-lg">
+          <img id="user-avatar" class="w-8 h-8 rounded-full border border-[#23262B] object-cover" src="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 fill=%22%237C5CFF%22><rect width=%2232%22 height=%2232%22/><text y=%2222%22 x=%228%22 fill=%22white%22 font-family=%22sans-serif%22 font-weight=%22bold%22 font-size=%2218%22>U</text></svg>" alt="User">
+          <div class="flex-1 min-w-0">
+            <div id="user-name" class="text-xs font-semibold text-white truncate">Guest User</div>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <div class="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+              <span id="user-status-label" class="text-[10px] text-emerald-400 font-medium">Guest Session</span>
             </div>
           </div>
-          <button id="btn-signout" class="btn-signout" title="Sign Out">
-            <span class="material-symbols-outlined">logout</span>
+          <button id="btn-signout" class="text-outline hover:text-red-400 transition-colors p-1" title="Sign Out">
+            <span class="material-symbols-outlined text-[18px]">logout</span>
           </button>
         </div>
       </div>
     </aside>
-    
-    <!-- Right Panel Workspace Pane -->
-    <main class="main-workspace">
-      <header class="workspace-header">
-        <div class="workspace-header-left">
-          <button id="sidebar-expand-btn" class="control-btn hidden" title="Expand Sidebar">
-            <span class="material-symbols-outlined">menu</span>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 h-full flex flex-col relative bg-[#08090B] min-w-0 font-sans">
+      
+      <!-- Top Workspace Header -->
+      <header class="h-16 shrink-0 border-b border-[#23262B] bg-[#0D0F12]/80 backdrop-blur-md flex justify-between items-center px-6 md:px-8 z-30">
+        <div class="flex items-center gap-4">
+          <button id="sidebar-expand-btn" class="text-outline hover:text-white transition-colors hidden" title="Expand Sidebar">
+            <span class="material-symbols-outlined text-[20px]">menu</span>
           </button>
-          <div class="system-status">
-            <div class="system-dot"></div>
-            <span id="client-platform-badge">System Ready</span>
+          <div class="flex items-center gap-2 bg-[#15171C] border border-[#23262B] px-3 py-1.5 rounded-lg">
+            <div class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></div>
+            <span id="client-platform-badge" class="text-xs text-white font-medium">System Ready</span>
           </div>
         </div>
-        
-        <div class="workspace-header-right">
-          <div id="header-telemetry" class="response-metrics" title="System Latency">
-            <div class="metric">
-              <span class="material-symbols-outlined">speed</span>
-              <span id="metric-latency">0 ms</span>
-            </div>
+
+        <div class="flex items-center gap-4">
+          <div id="header-telemetry" class="flex items-center gap-2 text-outline" title="System Latency">
+            <span class="material-symbols-outlined text-sm">speed</span>
+            <span id="metric-latency" class="font-mono text-xs text-white">0 ms</span>
           </div>
         </div>
       </header>
-      
-      <div class="workspace-content">
+
+      <!-- View Containers Outer -->
+      <div class="flex-1 overflow-hidden relative flex">
         
         <!-- ==========================================
              WORKSPACE VIEW: HOME
              ========================================== -->
-        <section id="view-home" class="view-container active">
-          <div class="home-greeting">
-            <h2 id="home-greeting-title">Good morning</h2>
-            <p>Ask LUKE to research, write, plan, or execute an action...</p>
+        <section id="view-home" class="view-container active w-full h-full flex flex-col items-center justify-center p-6 max-w-4xl mx-auto overflow-y-auto">
+          <div class="text-center mb-12">
+            <h2 id="home-greeting-title" class="text-4xl font-bold text-white tracking-tighter mb-2">Good morning</h2>
+            <p class="text-[#c9c4d8]">Ask LUKE to research, write, plan, or execute an action...</p>
           </div>
-          
-          <div class="main-input-container">
-            <textarea id="home-textarea" class="main-textarea" placeholder="Press Ctrl+K or type here..."></textarea>
-            <div class="input-controls">
-              <div class="input-controls-left" style="display: flex; gap: 8px;">
-                <button class="control-btn" title="Attach Document">
-                  <span class="material-symbols-outlined">attach_file</span>
-                  <span>Attach</span>
+
+          <div class="w-full max-w-3xl bg-[#0D0F12]/60 border border-[#23262B] p-4 rounded-xl shadow-[0_0_30px_rgba(124,92,255,0.05)] focus-within:border-accent transition-all mb-8">
+            <textarea id="home-textarea" class="w-full min-h-[80px] bg-transparent border-none resize-none text-white text-sm focus:ring-0 placeholder:text-outline/50 p-2" placeholder="Press Ctrl+K or type here..."></textarea>
+            <div class="flex justify-between items-center border-t border-[#23262B] pt-3 mt-2 px-1">
+              <div class="flex items-center gap-1">
+                <button class="p-2 text-outline hover:text-white rounded hover:bg-[#15171C] transition-colors" title="Attach Document">
+                  <span class="material-symbols-outlined text-[20px]">attach_file</span>
                 </button>
-                <button class="control-btn" title="Voice Dictation">
-                  <span class="material-symbols-outlined">mic</span>
-                  <span>Voice</span>
+                <button class="p-2 text-outline hover:text-white rounded hover:bg-[#15171C] transition-colors" title="Voice Input">
+                  <span class="material-symbols-outlined text-[20px]">mic</span>
                 </button>
               </div>
-              <button id="home-send-btn" class="btn-send">Send Intent</button>
+              <button id="home-send-btn" class="bg-accent hover:brightness-110 active:scale-95 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">Send Intent</button>
             </div>
           </div>
-          
-          <div class="quick-actions">
-            <button class="action-chip" data-action="research">
-              <span class="material-symbols-outlined">search</span>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 mb-12">
+            <button class="action-chip flex items-center gap-2 px-4 py-2 border border-[#23262B] hover:border-accent/40 rounded-full text-xs text-[#c9c4d8] bg-[#15171C]/30 hover:bg-[#15171C] transition-colors" data-action="research">
+              <span class="material-symbols-outlined text-sm">search</span>
               <span>Research</span>
             </button>
-            <button class="action-chip" data-action="create">
-              <span class="material-symbols-outlined">palette</span>
+            <button class="action-chip flex items-center gap-2 px-4 py-2 border border-[#23262B] hover:border-accent/40 rounded-full text-xs text-[#c9c4d8] bg-[#15171C]/30 hover:bg-[#15171C] transition-colors" data-action="create">
+              <span class="material-symbols-outlined text-sm">palette</span>
               <span>Create</span>
             </button>
-            <button class="action-chip" data-action="analyze">
-              <span class="material-symbols-outlined">analytics</span>
+            <button class="action-chip flex items-center gap-2 px-4 py-2 border border-[#23262B] hover:border-accent/40 rounded-full text-xs text-[#c9c4d8] bg-[#15171C]/30 hover:bg-[#15171C] transition-colors" data-action="analyze">
+              <span class="material-symbols-outlined text-sm">analytics</span>
               <span>Analyze</span>
             </button>
-            <button class="action-chip" data-action="write">
-              <span class="material-symbols-outlined">edit</span>
+            <button class="action-chip flex items-center gap-2 px-4 py-2 border border-[#23262B] hover:border-accent/40 rounded-full text-xs text-[#c9c4d8] bg-[#15171C]/30 hover:bg-[#15171C] transition-colors" data-action="write">
+              <span class="material-symbols-outlined text-sm">edit</span>
               <span>Write</span>
             </button>
           </div>
-          
-          <div class="bento-grid">
-            <div class="bento-card">
-              <h3>Active Tasks</h3>
-              <p class="card-placeholder-text">No active crawler runs.</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl">
+            <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6 flex flex-col justify-between">
+              <h3 class="font-bold text-white text-sm mb-2">Active Tasks</h3>
+              <p class="text-xs text-outline italic">No active crawler runs.</p>
             </div>
-            <div class="bento-card">
-              <h3>Recent Workspaces</h3>
-              <p class="card-placeholder-text">LUKE Development, Argus Design</p>
+            <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6 flex flex-col justify-between">
+              <h3 class="font-bold text-white text-sm mb-2">Recent Workspaces</h3>
+              <p class="text-xs text-outline">LUKE Development, Argus Design</p>
             </div>
           </div>
         </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: CHAT
              ========================================== -->
-        <section id="view-chat" class="view-container">
-          <div style="display: flex; height: 100%; width: 100%; gap: 16px;">
-            <!-- Chat history bubble space -->
-            <div class="chat-container" style="flex: 1; display: flex; flex-direction: column; position: relative;">
-              <div id="chat-history" class="chat-history">
-                <div class="message-bubble assistant">
-                  <div class="message-avatar">L</div>
-                  <div class="message-content">
-                    I am your active intelligence layer. I can parse indexed project documents, research recent topics, and coordinate external tools securely. How shall we begin?
+        <section id="view-chat" class="view-container w-full h-full flex hidden">
+          <div class="flex-1 h-full flex relative overflow-hidden">
+            <!-- Messages stream canvas -->
+            <div class="flex-1 h-full flex flex-col relative min-w-0">
+              <div id="chat-history" class="chat-history flex-1 overflow-y-auto px-6 py-8 md:px-12 flex flex-col gap-8 pb-40">
+                <div class="message-bubble assistant max-w-3xl mr-auto flex gap-4 w-full">
+                  <div class="w-8 h-8 rounded shrink-0 bg-gradient-to-br from-accent to-[#AFA3FF] flex items-center justify-center text-white text-xs font-bold mt-1 shadow-[0_0_10px_rgba(124,92,255,0.3)]">L</div>
+                  <div class="flex-1 text-[#e2e2e9] text-sm leading-relaxed space-y-4">
+                    <p>I am your active intelligence layer. I can parse indexed project documents, research recent topics, and coordinate external tools securely. How shall we begin?</p>
                   </div>
                 </div>
               </div>
-              
-              <!-- Progress State Indicators -->
-              <div class="activity-card" style="display: none; padding: 12px; background: rgba(0,0,0,0.1); border-radius: 8px; margin-bottom: 12px;">
-                <div class="activity-list">
-                  <div class="activity-item running" style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--color-primary-dim);">
-                    <span class="material-symbols-outlined status-icon">sync</span>
-                    <span id="activity-status-label">Understanding request...</span>
-                  </div>
+
+              <!-- Inline Progress Indicators -->
+              <div class="absolute bottom-32 left-0 right-0 px-6 max-w-3xl mx-auto z-10 pointer-events-none">
+                <div class="activity-card hidden border border-accent/20 bg-[#0D0F12]/80 backdrop-blur p-3 rounded-lg flex items-center gap-3 w-fit shadow-lg">
+                  <span class="material-symbols-outlined text-accent text-[18px] animate-spin">sync</span>
+                  <span id="activity-status-label" class="text-xs text-[#c9c4d8] font-medium">Understanding request...</span>
                 </div>
               </div>
-              
-              <div class="chat-input-wrapper">
-                <div class="main-input-container">
-                  <!-- File attachment previews list -->
-                  <div id="attachment-previews-container" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;"></div>
-                  
-                  <textarea id="chat-textarea" class="main-textarea" placeholder="Ask LUKE anything..."></textarea>
-                  <div class="input-controls">
-                    <div class="input-controls-left" style="display: flex; gap: 8px; align-items: center;">
-                      <input type="file" id="chat-file-input" multiple style="display: none;" accept=".txt,.md,.csv,.json,.pdf,image/*">
-                      <button id="btn-chat-attach" class="control-btn" title="Attach Document or Image">
-                        <span class="material-symbols-outlined">attach_file</span>
-                        <span>Attach</span>
+
+              <!-- Composer container -->
+              <div class="absolute bottom-8 left-0 right-0 px-6 max-w-3xl mx-auto z-20">
+                <div class="bg-[#0D0F12]/70 backdrop-blur-xl border border-[#23262B] p-2.5 rounded-xl flex flex-col gap-2.5 shadow-[0_0_35px_rgba(124,92,255,0.06)] focus-within:border-accent/60 transition-all">
+                  <!-- Badges block -->
+                  <div class="flex items-center gap-2 px-2 flex-wrap">
+                    <span id="chat-project-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border border-accent/30 bg-accent/10 text-[10px] text-accent font-semibold tracking-wider uppercase">Global Context</span>
+                  </div>
+                  <!-- Attachments preview panel -->
+                  <div id="attachment-previews-container" class="flex gap-2 flex-wrap px-2"></div>
+                  <!-- Main input textarea -->
+                  <textarea id="chat-textarea" class="w-full bg-transparent border-none resize-none focus:ring-0 text-white text-sm placeholder:text-outline/50 px-2.5 py-1.5 max-h-32 overflow-y-auto" placeholder="Ask LUKE anything..." rows="1"></textarea>
+                  <!-- Controls block -->
+                  <div class="flex justify-between items-center px-1.5">
+                    <div class="flex items-center gap-0.5">
+                      <input type="file" id="chat-file-input" multiple class="hidden" accept=".txt,.md,.csv,.json,.pdf,image/*">
+                      <button id="btn-chat-attach" class="p-2 text-outline hover:text-white rounded hover:bg-[#15171C] transition-colors" title="Attach Files">
+                        <span class="material-symbols-outlined text-[20px]">attach_file</span>
                       </button>
-                      <button id="btn-toggle-inspector" class="control-btn">
-                        <span class="material-symbols-outlined">analytics</span>
-                        <span>Inspector</span>
+                      <button id="btn-toggle-inspector" class="p-2 text-outline hover:text-white rounded hover:bg-[#15171C] transition-colors" title="Toggle Inspector">
+                        <span class="material-symbols-outlined text-[20px]">analytics</span>
                       </button>
-                      <span id="chat-project-badge" class="hero-tag" style="font-size: 0.72rem; padding: 4px 8px; border-radius: 6px; display: inline-flex; align-items: center; background-color: var(--color-primary-glow); border: 1px solid var(--color-primary);">Global Context</span>
                     </div>
-                    <button id="chat-send-btn" class="btn-send">Send</button>
+                    <button id="chat-send-btn" class="bg-accent hover:bg-[#947dff] active:scale-95 text-white p-2 rounded-lg transition-all shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]">
+                      <span class="material-symbols-outlined text-[18px]">arrow_upward</span>
+                    </button>
                   </div>
                 </div>
               </div>
             </div>
-            
-            <!-- Collapsible Dev Context Inspector -->
-            <div id="context-inspector-drawer" class="collapsed" style="width: 300px; border-left: 1px solid var(--border-medium); background: var(--bg-surface); padding: 18px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto;">
-              <h3 style="display: flex; align-items: center; justify-content: space-between; font-size: 0.95rem; color: var(--text-primary); border-bottom: 1px solid var(--border-light); padding-bottom: 8px;">
+
+            <!-- Right drawer developer inspector panel -->
+            <aside id="context-inspector-drawer" class="w-[300px] shrink-0 border-l border-[#23262B] bg-[#0D0F12] p-6 flex flex-col gap-6 overflow-y-auto hidden">
+              <h3 class="flex items-center justify-between font-bold text-xs text-[#c9c4d8] border-b border-[#23262B] pb-3 font-mono tracking-wider uppercase">
                 <span>Context Inspector</span>
-                <span class="material-symbols-outlined" style="color: var(--color-primary-dim); font-size: 18px;">developer_mode</span>
+                <span class="material-symbols-outlined text-accent text-[18px]">developer_mode</span>
               </h3>
               
-              <div style="font-size: 0.8rem; display: flex; flex-direction: column; gap: 14px;">
+              <div class="flex flex-col gap-5 text-xs text-[#c9c4d8]">
                 <div>
-                  <strong style="color: var(--text-primary); display: block; margin-bottom: 4px;">Active Workspace</strong>
-                  <div id="inspector-project-name" style="padding: 6px; background: var(--bg-surface-elevated); border: 1px solid var(--border-light); border-radius: 4px; font-family: var(--font-mono); color: var(--text-secondary);">None</div>
+                  <strong class="text-white uppercase font-mono block mb-2">Active Workspace</strong>
+                  <div id="inspector-project-name" class="p-2.5 bg-[#08090B] border border-[#23262B] rounded-lg font-mono text-outline">None</div>
                 </div>
                 
                 <div>
-                  <strong style="color: var(--text-primary); display: block; margin-bottom: 4px;">Profile Memories</strong>
-                  <div id="inspector-memories" style="display: flex; flex-direction: column; gap: 4px; max-height: 100px; overflow-y: auto; color: var(--text-secondary);">
-                    <div style="color: var(--text-muted); font-style: italic;">No memories loaded.</div>
+                  <strong class="text-white uppercase font-mono block mb-2">Profile Memories</strong>
+                  <div id="inspector-memories" class="flex flex-col gap-1.5 max-h-[120px] overflow-y-auto text-outline">
+                    <div class="italic text-outline/50 pl-1">No memories loaded.</div>
                   </div>
                 </div>
                 
                 <div>
-                  <strong style="color: var(--text-primary); display: block; margin-bottom: 4px;">Indexed Reference Chunks</strong>
-                  <div id="inspector-chunks" style="display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; color: var(--text-secondary);">
-                    <div style="color: var(--text-muted); font-style: italic;">No chunks retrieved.</div>
+                  <strong class="text-white uppercase font-mono block mb-2">Reference Chunks</strong>
+                  <div id="inspector-chunks" class="flex flex-col gap-1.5 max-h-[140px] overflow-y-auto text-outline">
+                    <div class="italic text-outline/50 pl-1">No chunks retrieved.</div>
                   </div>
                 </div>
                 
                 <div>
-                  <strong style="color: var(--text-primary); display: block; margin-bottom: 4px;">Budget Estimation</strong>
-                  <div id="inspector-tokens" style="padding: 6px; background: var(--bg-surface-elevated); border: 1px solid var(--border-light); border-radius: 4px; font-family: var(--font-mono); color: var(--text-secondary);">
+                  <strong class="text-white uppercase font-mono block mb-2">Budget Estimation</strong>
+                  <div id="inspector-tokens" class="p-2.5 bg-[#08090B] border border-[#23262B] rounded-lg font-mono text-outline leading-relaxed">
                     Prompt: ~0 tokens<br>Context: ~0 tokens
                   </div>
                 </div>
                 
                 <div>
-                  <strong style="color: var(--text-primary); display: block; margin-bottom: 4px;">Active Research Sources</strong>
-                  <div id="inspector-sources" style="display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; color: var(--text-secondary);">
-                    <div style="color: var(--text-muted); font-style: italic;">No search queries executed.</div>
+                  <strong class="text-white uppercase font-mono block mb-2">Active Sources</strong>
+                  <div id="inspector-sources" class="flex flex-col gap-1.5 max-h-[140px] overflow-y-auto text-outline">
+                    <div class="italic text-outline/50 pl-1">No search queries executed.</div>
                   </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             WORKSPACE VIEW: PROJECTS
+             ========================================== -->
+        <section id="view-projects" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto">
+            <div class="mb-8">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Workspace Projects</h2>
+              <p class="text-sm text-[#c9c4d8]">Upload document context files and declare system instructions for isolated workspaces.</p>
+            </div>
+            
+            <div class="flex gap-3 max-w-2xl mb-8">
+              <input type="text" id="project-name-input" placeholder="New project name..." class="flex-1 bg-[#0D0F12] border border-[#23262B] rounded-lg px-4 py-2.5 text-sm focus:border-accent text-white placeholder:text-outline/50 transition-colors">
+              <button id="btn-create-project" class="bg-accent hover:brightness-110 active:scale-95 text-white font-semibold text-xs px-5 rounded-lg transition-all font-bold">Create Workspace</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+              <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6">
+                <h3 class="text-sm font-bold text-white mb-4 uppercase font-mono tracking-wider">Active Workspaces</h3>
+                <div id="projects-list-container" class="flex flex-col gap-2 max-h-[300px] overflow-y-auto">
+                  <p class="text-xs text-outline italic">No active workspaces.</p>
+                </div>
+              </div>
+              
+              <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6">
+                <h3 class="text-sm font-bold text-white mb-4 uppercase font-mono tracking-wider">Workspace Customizations</h3>
+                <div id="active-project-details" class="text-xs leading-relaxed text-[#c9c4d8]">
+                  <p class="italic text-outline/50">Select a project to inspect settings.</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
-        
-        <!-- ==========================================
-             WORKSPACE VIEW: PROJECTS
-             ========================================== -->
-        <section id="view-projects" class="view-container">
-          <div class="home-greeting">
-            <h2>Workspace Projects</h2>
-            <p>Upload document context files and declare system instructions for isolated workspaces.</p>
-          </div>
-          
-          <div style="margin-bottom: 20px; display: flex; gap: 10px; max-width: 600px;">
-            <input type="text" id="project-name-input" placeholder="New project name..." style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-primary);">
-            <button id="btn-create-project" class="btn-send" style="padding: 10px 20px; border-radius: 6px;">Create Workspace</button>
-          </div>
-          
-          <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px;">
-            <div class="bento-card" style="min-height: 300px; display: flex; flex-direction: column;">
-              <h3>Active Workspaces</h3>
-              <div id="projects-list-container" style="display: flex; flex-direction: column; gap: 8px; overflow-y: auto;">
-                <p class="card-placeholder-text">No active workspaces.</p>
-              </div>
-            </div>
-            
-            <div class="bento-card">
-              <h3>Workspace Customizations</h3>
-              <div id="active-project-details">
-                <p class="card-placeholder-text">Select a project to inspect settings.</p>
-              </div>
-            </div>
-          </div>
-        </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: LIBRARY
              ========================================== -->
-        <section id="view-library" class="view-container">
-          <div class="home-greeting">
-            <h2>Workspace Library</h2>
-            <p>Access persistent documents, images, and saved text files.</p>
-          </div>
-          
-          <div class="bento-card" style="min-height: 300px;">
-            <h3>Indexed Assets</h3>
-            <div id="library-grid-container" class="mock-grid" style="margin-top: 12px;">
-              <p class="card-placeholder-text">No assets cataloged.</p>
+        <section id="view-library" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto">
+            <div class="mb-8">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Workspace Library</h2>
+              <p class="text-sm text-[#c9c4d8]">Access persistent documents, images, and saved text files.</p>
+            </div>
+            
+            <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6">
+              <h3 class="text-sm font-bold text-white mb-4 uppercase font-mono tracking-wider">Indexed Assets</h3>
+              <div id="library-grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <p class="text-xs text-outline italic col-span-full">No assets cataloged.</p>
+              </div>
             </div>
           </div>
         </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: SKILLS
              ========================================== -->
-        <section id="view-skills" class="view-container">
-          <div class="home-greeting">
-            <h2>Agent Skills</h2>
-            <p>Enable specialized capability systems on your active workspaces.</p>
-          </div>
-          
-          <div class="mock-grid">
-            <div class="mock-card">
-              <div class="mock-card-meta" style="background: var(--color-success-glow); color: var(--color-success); border: 1px solid var(--color-success);">Active</div>
-              <h3>Research Analyst</h3>
-              <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px;">Crawls live topics using grounded Wikipedia/Tavily search provider adapters.</p>
+        <section id="view-skills" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto">
+            <div class="mb-8">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Agent Skills</h2>
+              <p class="text-sm text-[#c9c4d8]">Enable specialized capability systems on your active workspaces.</p>
             </div>
-            <div class="mock-card">
-              <div class="mock-card-meta" style="background: var(--color-success-glow); color: var(--color-success); border: 1px solid var(--color-success);">Active</div>
-              <h3>Document Analyst</h3>
-              <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px;">Performs semantic chunk lookup indexing on private workspace document indices.</p>
-            </div>
-            <div class="mock-card">
-              <div class="mock-card-meta" style="background: var(--color-success-glow); color: var(--color-success); border: 1px solid var(--color-success);">Active</div>
-              <h3>Image Designer</h3>
-              <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px;">Generates image grids and updates library directories automatically.</p>
-            </div>
-            <div class="mock-card" style="opacity: 0.6;">
-              <div class="mock-card-meta" style="background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border-medium);">Available</div>
-              <h3>Senior Architect</h3>
-              <p style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 6px;">Reviews systems diagrams and analyzes codebase dependency structures (Coming soon).</p>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-[#0D0F12] border border-[#23262B] p-6 rounded-xl relative group">
+                <span class="absolute top-4 right-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold px-2 py-0.5 rounded">Active</span>
+                <h3 class="font-bold text-white text-base">Research Analyst</h3>
+                <p class="text-xs text-outline mt-3 leading-relaxed">Crawls live topics using grounded Wikipedia/Tavily search provider adapters.</p>
+              </div>
+              <div class="bg-[#0D0F12] border border-[#23262B] p-6 rounded-xl relative group">
+                <span class="absolute top-4 right-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold px-2 py-0.5 rounded">Active</span>
+                <h3 class="font-bold text-white text-base">Document Analyst</h3>
+                <p class="text-xs text-outline mt-3 leading-relaxed">Performs semantic chunk lookup indexing on private workspace document indices.</p>
+              </div>
+              <div class="bg-[#0D0F12] border border-[#23262B] p-6 rounded-xl relative group">
+                <span class="absolute top-4 right-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono font-bold px-2 py-0.5 rounded">Active</span>
+                <h3 class="font-bold text-white text-base">Image Designer</h3>
+                <p class="text-xs text-outline mt-3 leading-relaxed">Generates image grids and updates library directories automatically.</p>
+              </div>
+              <div class="bg-[#0D0F12] border border-[#23262B] p-6 rounded-xl relative group opacity-60">
+                <span class="absolute top-4 right-4 bg-[#15171C] border border-[#23262B] text-outline text-[10px] font-mono font-bold px-2 py-0.5 rounded">Available</span>
+                <h3 class="font-bold text-white text-base">Senior Architect</h3>
+                <p class="text-xs text-outline mt-3 leading-relaxed">Reviews systems diagrams and analyzes codebase dependency structures.</p>
+              </div>
             </div>
           </div>
         </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: CONNECTORS
              ========================================== -->
-        <section id="view-connectors" class="view-container">
-          <div class="home-greeting">
-            <h2>Integration Connectors</h2>
-            <p>Manage secure third-party credentials and OAuth accounts.</p>
-          </div>
-          
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;">
-            <div class="bento-card" style="display: flex; flex-direction: column; gap: 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h4>GitHub Connector</h4>
-                <span id="github-status-badge" style="padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; background: var(--bg-surface-elevated); color: var(--text-secondary);">Disconnected</span>
-              </div>
-              <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">Link repositories and automate issue updates in client workspaces.</p>
-              
-              <div id="github-connect-form" style="display: flex; flex-direction: column; gap: 8px;">
-                <input type="password" id="github-token-input" placeholder="GitHub Access Token (repo, read:org)..." style="width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--border-medium); background: var(--bg-base); color: var(--text-primary); font-size: 0.8rem;">
-                <button id="btn-connect-github" class="btn-send" style="width: 100%; border-radius: 4px; height: 34px;">Connect</button>
-              </div>
-              
-              <div id="github-connected-details" class="hidden" style="display: flex; flex-direction: column; gap: 8px;">
-                <button id="btn-disconnect-github" class="control-btn" style="width: 100%; border: 1px solid var(--color-error); color: var(--color-error); background: transparent;">Disconnect</button>
-              </div>
-              <div id="github-connect-status" style="font-size: 0.78rem; color: var(--text-muted);"></div>
+        <section id="view-connectors" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto">
+            <div class="mb-8">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Integration Connectors</h2>
+              <p class="text-sm text-[#c9c4d8]">Manage secure third-party credentials and OAuth accounts.</p>
             </div>
             
-            <div class="bento-card" style="opacity: 0.5;">
-              <h4>Google Drive</h4>
-              <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 8px;">Synchronize slides, documents, and spreadsheets into library assets (Coming soon).</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div class="md:col-span-2 bg-[#0D0F12] border border-[#23262B] rounded-xl p-6 flex flex-col justify-between">
+                <div>
+                  <div class="flex justify-between items-center mb-4">
+                    <h4 class="font-bold text-white text-base">GitHub Connector</h4>
+                    <span id="github-status-badge" class="bg-[#15171C] border border-[#23262B] text-outline text-[10px] font-bold px-2 py-0.5 rounded">Disconnected</span>
+                  </div>
+                  <p class="text-xs text-[#c9c4d8] leading-relaxed mb-6">Link repositories and automate issue updates in client workspaces.</p>
+                  
+                  <div id="github-connect-form" class="flex flex-col gap-3 max-w-md">
+                    <input type="password" id="github-token-input" placeholder="GitHub Access Token (repo, read:org)..." class="bg-[#08090B] border border-[#23262B] rounded-lg px-3 py-2 text-xs focus:border-accent text-white placeholder:text-outline/50 transition-colors">
+                    <button id="btn-connect-github" class="bg-accent hover:brightness-110 active:scale-95 text-white text-xs font-semibold py-2.5 rounded-lg transition-all font-bold">Connect Account</button>
+                  </div>
+                  
+                  <div id="github-connected-details" class="flex flex-col max-w-md hidden">
+                    <button id="btn-disconnect-github" class="border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold py-2.5 rounded-lg transition-colors font-bold">Disconnect Account</button>
+                  </div>
+                </div>
+                <div id="github-connect-status" class="text-xs text-outline mt-4"></div>
+              </div>
+              
+              <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6 opacity-50 flex flex-col justify-between">
+                <div>
+                  <h4 class="font-bold text-white text-base mb-1">Google Drive</h4>
+                  <p class="text-xs text-outline leading-relaxed">Synchronize slides, documents, and spreadsheets into library assets.</p>
+                </div>
+                <button disabled class="w-full py-2.5 bg-[#15171C] border border-[#23262B] text-outline text-xs font-semibold rounded-lg mt-6 cursor-not-allowed">Coming Soon</button>
+              </div>
             </div>
           </div>
         </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: MEMORY
              ========================================== -->
-        <section id="view-memory" class="view-container">
-          <div class="home-greeting">
-            <h2>Semantic Memory Vault</h2>
-            <p>Manage the explicit profile preferences and instructions LUKE retains across sessions.</p>
-          </div>
-          
-          <div style="margin-bottom: 20px; display: flex; gap: 10px; max-width: 600px;">
-            <input type="text" id="memory-content-input" placeholder="Preferred styling rules, names, or coding settings..." style="flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border-medium); background: var(--bg-surface); color: var(--text-primary);">
-            <button id="btn-create-memory" class="btn-send" style="padding: 10px 20px; border-radius: 6px;">Remember</button>
-          </div>
-          
-          <div class="bento-card">
-            <h3>Memory Logs</h3>
-            <div id="memories-list-container" style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px;">
-              <p class="card-placeholder-text">No custom profile memories declared.</p>
+        <section id="view-memory" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto">
+            <div class="mb-8">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Semantic Memory Vault</h2>
+              <p class="text-sm text-[#c9c4d8]">Manage the explicit profile preferences and instructions LUKE retains across sessions.</p>
+            </div>
+            
+            <div class="flex gap-3 max-w-2xl mb-8">
+              <input type="text" id="memory-content-input" placeholder="Preferred styling rules, names, or coding settings..." class="flex-1 bg-[#0D0F12] border border-[#23262B] rounded-lg px-4 py-2.5 text-sm focus:border-accent text-white placeholder:text-outline/50 transition-colors">
+              <button id="btn-create-memory" class="bg-accent hover:brightness-110 active:scale-95 text-white font-semibold text-xs px-5 rounded-lg transition-all font-bold">Remember</button>
+            </div>
+            
+            <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6">
+              <h3 class="text-sm font-bold text-white mb-4 uppercase font-mono tracking-wider">Memory Logs</h3>
+              <div id="memories-list-container" class="flex flex-col gap-2">
+                <p class="text-xs text-outline italic">No custom profile memories declared.</p>
+              </div>
             </div>
           </div>
         </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: TASKS
              ========================================== -->
-        <section id="view-tasks" class="view-container">
-          <div class="home-greeting">
-            <h2>Task Monitor</h2>
-            <p>Observe background indexer scripts and research operations.</p>
-          </div>
-          <div style="padding: 40px; text-align: center; border: 1px dashed var(--border-medium); border-radius: 12px;">
-            <span class="material-symbols-outlined" style="font-size: 40px; color: var(--text-muted);">assignment</span>
-            <p style="margin-top: 12px; color: var(--text-secondary);">No long-running workspace crawler tasks active.</p>
+        <section id="view-tasks" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto">
+            <div class="mb-8">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Task Monitor</h2>
+              <p class="text-sm text-[#c9c4d8]">Observe background indexer scripts and research operations.</p>
+            </div>
+            
+            <div class="flex flex-col items-center justify-center py-20 border border-dashed border-[#23262B] rounded-xl">
+              <span class="material-symbols-outlined text-4xl text-[#33353a] mb-3">assignment</span>
+              <p class="text-xs text-outline italic">No long-running workspace crawler tasks active.</p>
+            </div>
           </div>
         </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: ACTIVITY
              ========================================== -->
-        <section id="view-activity" class="view-container">
-          <div class="home-greeting">
-            <h2>Audit Logs</h2>
-            <p>Verifiable trace history of external operations executed inside this project context.</p>
-          </div>
-          <div style="padding: 40px; text-align: center; border: 1px dashed var(--border-medium); border-radius: 12px;">
-            <span class="material-symbols-outlined" style="font-size: 40px; color: var(--text-muted);">history</span>
-            <p style="margin-top: 12px; color: var(--text-secondary);">Audit trace index will populate as write actions trigger.</p>
+        <section id="view-activity" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto">
+            <div class="mb-8">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Audit Logs</h2>
+              <p class="text-sm text-[#c9c4d8]">Verifiable trace history of external operations executed inside this project context.</p>
+            </div>
+            
+            <div class="flex flex-col items-center justify-center py-20 border border-dashed border-[#23262B] rounded-xl">
+              <span class="material-symbols-outlined text-4xl text-[#33353a] mb-3">history</span>
+              <p class="text-xs text-outline italic">Audit trace index will populate as write actions trigger.</p>
+            </div>
           </div>
         </section>
-        
+
         <!-- ==========================================
              WORKSPACE VIEW: SETTINGS
              ========================================== -->
-        <section id="view-settings" class="view-container">
-          <div class="home-greeting">
-            <h2>Workspace Settings</h2>
-            <p>Configure interface overlays and review shortcuts index.</p>
-          </div>
-          
-          <div style="display: flex; flex-direction: column; gap: 20px;">
-            <div class="bento-card">
-              <h3>Appearance Configuration</h3>
-              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 12px;">Toggle theme preferences across obsidian dark and clear light layers.</p>
-              <button id="btn-toggle-theme" class="control-btn">Toggle Light Mode</button>
+        <section id="view-settings" class="view-container w-full h-full p-6 md:p-8 overflow-y-auto hidden">
+          <div class="max-w-4xl mx-auto flex flex-col gap-6">
+            <div class="mb-2">
+              <h2 class="text-2xl font-bold text-white tracking-tighter mb-1">Workspace Settings</h2>
+              <p class="text-sm text-[#c9c4d8]">Configure interface overlays and review shortcuts index.</p>
             </div>
             
-            <div class="bento-card">
-              <h3>Keyboard Shortcuts</h3>
-              <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; margin-top: 12px;">
+            <div class="bg-[#0D0F12] border border-[#23262B] p-6 rounded-xl">
+              <h3 class="text-sm font-bold text-white mb-2 uppercase font-mono tracking-wider">Appearance Configuration</h3>
+              <p class="text-xs text-outline mb-4">Toggle theme preferences across obsidian dark and clear light layers.</p>
+              <button id="btn-toggle-theme" class="bg-[#15171C] border border-[#23262B] hover:border-accent text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors font-bold">Toggle Light Mode</button>
+            </div>
+            
+            <div class="bg-[#0D0F12] border border-[#23262B] p-6 rounded-xl">
+              <h3 class="text-sm font-bold text-white mb-4 uppercase font-mono tracking-wider">Keyboard Shortcuts</h3>
+              <table class="w-full text-left text-xs leading-relaxed text-[#c9c4d8]">
                 <thead>
-                  <tr style="border-bottom: 1px solid var(--border-light); color: var(--text-muted);">
-                    <th style="padding: 6px 0;">Shortcut</th>
-                    <th style="padding: 6px 0;">Action</th>
+                  <tr class="border-b border-[#23262B] text-outline font-mono uppercase">
+                    <th class="pb-2">Shortcut</th>
+                    <th class="pb-2">Action</th>
                   </tr>
                 </thead>
-                <tbody style="color: var(--text-secondary);">
-                  <tr style="border-bottom: 1px solid var(--border-light);">
-                    <td style="padding: 6px 0; font-family: var(--font-mono);">Cmd/Ctrl + K</td>
-                    <td style="padding: 6px 0;">Open Command Palette search drawer</td>
+                <tbody>
+                  <tr class="border-b border-[#23262B]/50">
+                    <td class="py-2.5 font-mono text-accent">Cmd/Ctrl + K</td>
+                    <td class="py-2.5">Open Command Palette search drawer</td>
                   </tr>
-                  <tr style="border-bottom: 1px solid var(--border-light);">
-                    <td style="padding: 6px 0; font-family: var(--font-mono);">Shift + Enter</td>
-                    <td style="padding: 6px 0;">Insert newline inside prompt composer</td>
+                  <tr class="border-b border-[#23262B]/50">
+                    <td class="py-2.5 font-mono text-accent">Shift + Enter</td>
+                    <td class="py-2.5">Insert newline inside prompt composer</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
-        
+
       </div>
     </main>
   </div>
 
   <!-- ====================================================
-       5. PUBLIC MARKETING WEBPAGE VIEWS
-       ==================================================== -->
-  <div id="marketing-container" class="marketing-container">
-    
-    <!-- Hero showcase -->
-    <section id="marketing-hero" class="marketing-hero-section">
-      <div class="hero-tag">LUKE AI operating layer</div>
-      <h1>An AI that works with you.</h1>
-      <p>LUKE combines conversation, live research, context projects, memory, documents, tools and approved actions inside one intelligent workspace.</p>
-      
-      <div class="hero-actions">
-        <button id="btn-hero-start" class="btn-hero-primary">Start with LUKE</button>
-        <a href="#download" class="btn-hero-secondary">Explore Workspace</a>
-      </div>
-      
-      <!-- Simulated Interactive Visual Mockup -->
-      <div class="mockup-workspace-visual">
-        <div class="mockup-header-bar">
-          <div class="mockup-dot red"></div>
-          <div class="mockup-dot yellow"></div>
-          <div class="mockup-dot green"></div>
-        </div>
-        <div class="mockup-app-split">
-          <div class="mockup-sidebar-left">
-            <div class="mockup-sidebar-item active">Conversations</div>
-            <div class="mockup-sidebar-item">Projects (ARGUS)</div>
-            <div class="mockup-sidebar-item">Connectors</div>
-          </div>
-          <div class="mockup-chat-center">
-            <div class="mockup-bubble-user">
-              Research the latest AI coding agents and compare them.
-            </div>
-            
-            <div class="mockup-research-progress">
-              <div class="mockup-progress-step done">
-                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--color-success);">check_circle</span>
-                <span>Understanding intent</span>
-              </div>
-              <div class="mockup-progress-step done">
-                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--color-success);">check_circle</span>
-                <span>Searching current sources</span>
-              </div>
-              <div class="mockup-progress-step">
-                <span class="material-symbols-outlined" style="font-size: 14px; color: var(--color-primary-dim);">sync</span>
-                <span>Comparing evidence (8 sources reviewed)</span>
-              </div>
-            </div>
-            
-            <div class="mockup-input-composer">
-              <span style="color: var(--text-muted);">Ask LUKE anything...</span>
-              <span class="material-symbols-outlined" style="color: var(--color-primary-dim);">send</span>
-            </div>
-          </div>
-          <div class="mockup-sidebar-right">
-            <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Workspace Context</div>
-            <div style="color: var(--text-muted); font-size: 0.72rem;">Memory active: Argus constraints</div>
-            <div style="color: var(--text-muted); font-size: 0.72rem; margin-top: 8px;">Ingested: architecture.md</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Problem & Product visual pipeline -->
-    <section id="marketing-problem" class="marketing-problem-section">
-      <h2>Built as an AI system, not just a chat interface.</h2>
-      <p class="problem-subtitle">LUKE orchestrates intelligence pipelines, routes optimal models, and manages isolated contexts.</p>
-      
-      <div class="pipeline-visual">
-        <div class="pipeline-step">
-          <div class="step-num">1</div>
-          <h4>Classify Intent</h4>
-          <p>Extracts goals and queries freshness timelines.</p>
-        </div>
-        <div class="step-arrow">►</div>
-        <div class="pipeline-step">
-          <div class="step-num">2</div>
-          <h4>Verify context</h4>
-          <p>Scours workspace files and memories.</p>
-        </div>
-        <div class="step-arrow">►</div>
-        <div class="pipeline-step">
-          <div class="step-num">3</div>
-          <h4>Route Queries</h4>
-          <p>Pipes request elements to models.</p>
-        </div>
-        <div class="step-arrow">►</div>
-        <div class="pipeline-step">
-          <div class="step-num">4</div>
-          <h4>Approved Action</h4>
-          <p>Executes commands with authorization permission keys.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Entitlements & Pricing -->
-    <section id="marketing-pricing" class="marketing-problem-section" style="border-top: 1px solid var(--border-light); padding-top: 60px;">
-      <h2>Pricing & Entitlements</h2>
-      <div class="mock-grid" style="margin-top: 30px;">
-        <div class="mock-card">
-          <div class="mock-card-meta" style="background: rgba(255,255,255,0.05); color: var(--text-secondary); border: 1px solid var(--border-medium);">Free</div>
-          <h3>Metered Access</h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 8px;">Max 500 Image requests per day. Basic Wikipedia and metadata routing access limits.</p>
-        </div>
-        <div class="mock-card" style="border-color: var(--color-primary);">
-          <div class="mock-card-meta" style="background: var(--color-primary-glow); color: var(--color-primary-dim); border: 1px solid var(--border-active);">Pro</div>
-          <h3>Enterprise Workspace</h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 8px;">Persistent database indices, full workspace document isolation, and unrestricted API connectors (Coming soon).</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Platform downloads section -->
-    <section id="marketing-download" class="marketing-download-section">
-      <h2>Take LUKE with you.</h2>
-      <p style="color: var(--text-secondary);">Native desktop client packages for macOS and Windows</p>
-      
-      <div class="download-box">
-        <div id="detected-platform-info" class="detected-platform">Detecting system...</div>
-        <button id="btn-primary-download" class="btn-download-primary">
-          <span class="material-symbols-outlined">download</span>
-          <span id="btn-download-label">Download Client</span>
-        </button>
-      </div>
-
-      <div class="platform-grid">
-        <div class="platform-card">
-          <span class="material-symbols-outlined">desktop_mac</span>
-          <h4>macOS Client</h4>
-          <p id="mac-download-status" class="status-placeholder">v0.1.0 Apple Silicon / Intel DMG</p>
-        </div>
-        <div class="platform-card">
-          <span class="material-symbols-outlined">desktop_windows</span>
-          <h4>Windows Client</h4>
-          <p id="win-download-status" class="status-placeholder">v0.1.0 x64 MSI Installer</p>
-        </div>
-        <div class="platform-card" style="opacity: 0.6;">
-          <span class="material-symbols-outlined">phone_iphone</span>
-          <h4>iOS & Android</h4>
-          <p class="status-placeholder">Mobile sheets packages coming soon</p>
-        </div>
-      </div>
-    </section>
-
-    <footer class="marketing-footer">
-      <p>© 2026 LUKE AI. Engineered for verification, context isolation, and secure actions. MIT Licensed.</p>
-    </footer>
-  </div>
-
-  <!-- ====================================================
        6. COMMAND PALETTE MODAL PANEL
        ==================================================== -->
-  <div id="command-palette" class="cmd-palette-overlay hidden">
-    <div class="cmd-palette-card">
-      <div class="cmd-palette-search">
-        <span class="material-symbols-outlined">search</span>
-        <input type="text" id="cmd-palette-input" class="cmd-palette-input" placeholder="Search commands or navigate workspace (Ctrl+K)...">
+  <div id="command-palette" class="cmd-palette-overlay fixed inset-0 z-[9000] bg-black/80 backdrop-blur-md flex justify-center pt-24 px-4 hidden">
+    <div class="cmd-palette-card w-full max-w-[580px] bg-[#0D0F12] border border-[#23262B] rounded-xl shadow-2xl overflow-hidden h-fit">
+      <div class="cmd-palette-search flex items-center gap-3 p-4 border-b border-[#23262B]">
+        <span class="material-symbols-outlined text-outline text-[20px]">search</span>
+        <input type="text" id="cmd-palette-input" class="w-full bg-transparent border-none text-white focus:ring-0 text-sm placeholder:text-outline/50" placeholder="Search commands or navigate workspace (Ctrl+K)...">
       </div>
-      <div id="cmd-palette-list" class="cmd-palette-list">
-        <!-- Palette search items -->
+      <div id="cmd-palette-list" class="cmd-palette-list p-2 max-h-[300px] overflow-y-auto">
+        <!-- Palette Search Items -->
       </div>
     </div>
   </div>
@@ -722,28 +887,24 @@
   <!-- ====================================================
        7. OS-LEVEL PERMISSION DIALOG OVERLAY
        ==================================================== -->
-  <div id="approval-modal-overlay" style="position: fixed; inset: 0; background: rgba(4, 5, 6, 0.75); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; z-index: 10000; padding: 20px;">
-    <div class="bento-card" style="max-width: 480px; width: 100%; border: 1px solid var(--border-medium); background: var(--bg-surface); padding: 24px; box-shadow: var(--shadow-lg);">
-      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-        <span class="material-symbols-outlined" style="font-size: 28px; color: var(--color-warning);">security</span>
-        <h3 style="margin: 0; font-size: 1.15rem; color: var(--text-primary);">Authorization Required</h3>
+  <div id="approval-modal-overlay" class="fixed inset-0 z-[10000] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 hidden">
+    <div class="bg-[#0D0F12] border border-[#23262B] rounded-xl p-6 max-w-[480px] w-full shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <span class="material-symbols-outlined text-amber-500 text-3xl">security</span>
+        <h3 class="text-lg font-bold text-white">Authorization Required</h3>
       </div>
-      
-      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 16px;">
-        LUKE wants to execute a write action that has external side effects:
-      </p>
+      <p class="text-sm text-[#c9c4d8] mb-4">LUKE wants to execute a write action that has external side effects:</p>
 
-      <div style="background: rgba(0,0,0,0.15); border-radius: 6px; padding: 12px; border: 1px solid var(--border-light); margin-bottom: 20px; font-size: 0.82rem;">
-        <div style="color: var(--color-primary-dim); font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Tool Action</div>
-        <div id="approval-tool-name" style="font-size: 0.95rem; color: var(--text-primary); font-weight: 600; margin-bottom: 10px;">github_create_issue</div>
-        
-        <div style="color: var(--color-primary-dim); font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Parameters</div>
-        <div id="approval-tool-args" style="font-family: var(--font-mono); color: var(--text-secondary); white-space: pre-wrap; line-height: 1.35;"></div>
+      <div class="bg-[#08090B] border border-[#23262B] p-4 rounded-lg text-xs mb-6">
+        <div class="text-accent font-bold uppercase tracking-wider mb-1 font-mono">Tool Action</div>
+        <div id="approval-tool-name" class="text-sm font-bold text-white mb-3">github_create_issue</div>
+        <div class="text-accent font-bold uppercase tracking-wider mb-1 font-mono">Parameters</div>
+        <div id="approval-tool-args" class="font-mono text-outline white-space-pre-wrap leading-relaxed"></div>
       </div>
 
-      <div style="display: flex; justify-content: flex-end; gap: 12px;">
-        <button id="btn-approval-deny" class="control-btn" style="border: 1px solid var(--color-error); color: var(--color-error); background: transparent;">Deny Action</button>
-        <button id="btn-approval-allow" class="btn-send">Allow Once</button>
+      <div class="flex justify-end gap-3">
+        <button id="btn-approval-deny" class="px-4 py-2 border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold rounded-lg transition-colors font-bold">Deny Action</button>
+        <button id="btn-approval-allow" class="bg-accent hover:brightness-110 active:scale-95 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-all font-bold">Allow Once</button>
       </div>
     </div>
   </div>
@@ -751,20 +912,20 @@
   <!-- ====================================================
        8. CITATION DETAILS PREVIEW POPUP TOOLTIP
        ==================================================== -->
-  <div id="citation-popup" style="position: fixed; display: none; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 16px; max-width: 320px; box-shadow: var(--shadow-lg); z-index: 11000; font-size: 0.82rem; color: var(--text-secondary); backdrop-filter: blur(12px);">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
-      <div id="citation-popup-title" style="font-weight: 700; color: var(--text-primary); line-height: 1.3; max-width: 240px;">Source Title</div>
-      <button id="btn-close-citation" style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 0; display: inline-flex; align-items: center;">
-        <span class="material-symbols-outlined" style="font-size: 16px;">close</span>
+  <div id="citation-popup" class="fixed hidden bg-[#0D0F12] border border-[#23262B] rounded-xl p-4 max-w-[320px] shadow-2xl z-[11000] text-xs text-[#c9c4d8] backdrop-blur-xl">
+    <div class="flex justify-between items-start gap-2 mb-2">
+      <div id="citation-popup-title" class="font-bold text-white leading-tight max-w-[240px]">Source Title</div>
+      <button id="btn-close-citation" class="text-outline hover:text-white transition-colors">
+        <span class="material-symbols-outlined text-[16px]">close</span>
       </button>
     </div>
-    <div id="citation-popup-domain" style="font-size: 0.75rem; color: var(--color-primary-dim); margin-bottom: 8px;">domain.com</div>
-    <div id="citation-popup-excerpt" style="font-style: italic; line-height: 1.4; background: rgba(0,0,0,0.15); padding: 8px; border-radius: 6px; border: 1px solid var(--border-light); margin-bottom: 8px; max-height: 120px; overflow-y: auto;">Snippet details...</div>
-    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--text-muted);">
+    <div id="citation-popup-domain" class="text-[10px] text-accent font-mono mb-2">domain.com</div>
+    <div id="citation-popup-excerpt" class="italic leading-relaxed bg-[#08090B]/60 p-2.5 rounded-lg border border-[#23262B] mb-3 max-h-[120px] overflow-y-auto">Snippet details...</div>
+    <div class="flex justify-between items-center text-[10px] text-outline">
       <span id="citation-popup-date">Published: Unknown</span>
-      <a id="citation-popup-link" href="#" target="_blank" class="control-btn" style="padding: 4px 8px; text-decoration: none; border-radius: 4px; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 4px;">
+      <a id="citation-popup-link" href="#" target="_blank" class="text-accent hover:underline flex items-center gap-1">
         <span>Open Source</span>
-        <span class="material-symbols-outlined" style="font-size: 12px;">open_in_new</span>
+        <span class="material-symbols-outlined text-[12px]">open_in_new</span>
       </a>
     </div>
   </div>
