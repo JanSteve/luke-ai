@@ -39,7 +39,7 @@
   </div>
 
   <!-- ====================================================
-       2. BRANDED AUTHENTICATION SCREEN
+       2. BRANDED AUTHENTICATION OVERLAY
        ==================================================== -->
   <div id="auth-overlay" class="auth-overlay hidden">
     <div class="auth-card">
@@ -60,6 +60,10 @@
         Continue as Guest (Metered Access)
       </button>
       
+      <button id="btn-auth-back" class="btn-guest-login" style="margin-top: 8px;">
+        Back to Website
+      </button>
+      
       <div class="auth-footer">
         Secure Sign-In Enabled
       </div>
@@ -67,9 +71,24 @@
   </div>
 
   <!-- ====================================================
-       3. MAIN APPLICATION SHELL
+       3. PUBLIC MARKETING LANDING NAVBAR
        ==================================================== -->
-  <div id="app">
+  <header id="marketing-nav" class="marketing-nav">
+    <div class="nav-brand">
+      <div class="nav-brand-logo">L</div>
+      <span>LUKE AI</span>
+    </div>
+    <div class="nav-links">
+      <a href="#marketing" class="nav-link-item active">Product</a>
+      <a href="#download" class="nav-link-item">Download</a>
+      <button id="btn-nav-signin" class="btn-signin-nav">Sign In</button>
+    </div>
+  </header>
+
+  <!-- ====================================================
+       4. SYSTEM WORKSPACE SHELL (HIDDEN BY DEFAULT)
+       ==================================================== -->
+  <div id="app" class="hidden">
     
     <!-- LEFT SIDEBAR NAVIGATION -->
     <aside class="sidebar">
@@ -159,7 +178,7 @@
           </button>
           <div class="system-status">
             <div class="system-dot"></div>
-            <span>System Operational</span>
+            <span id="client-platform-badge">System Operational</span>
           </div>
         </div>
         
@@ -459,7 +478,112 @@
         
       </div>
     </main>
+  </div>
+
+  <!-- ====================================================
+       5. PUBLIC LANDING WRAPPER (SHOWN BY DEFAULT ON WEB)
+       ==================================================== -->
+  <div id="marketing-container" class="marketing-container">
     
+    <!-- PRODUCT / LANDING SECTION -->
+    <section id="marketing-hero" class="marketing-hero-section">
+      <div class="hero-content">
+        <div class="hero-tag">LUKE AI v0.1.0</div>
+        <h1>Your personal AI operating layer.</h1>
+        <p>Too many AI tools. Too many browser tabs. Too much fragmented context. LUKE consolidates your workflows, orchestrates intelligence, and executes outcomes with permission.</p>
+        <div class="hero-actions">
+          <button id="btn-hero-start" class="btn-hero-primary">Start Workspace</button>
+          <a href="#download" class="btn-hero-secondary">Download Client</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE PRODUCT / PROBLEM SECTION -->
+    <section id="marketing-problem" class="marketing-problem-section">
+      <h2>The Differentiator: Intent Orchestration</h2>
+      <p class="problem-subtitle">LUKE isn't a chatbot. It's a pipeline that executes workflows.</p>
+      
+      <div class="pipeline-visual">
+        <div class="pipeline-step">
+          <div class="step-num">1</div>
+          <h4>Intent Classify</h4>
+          <p>Extracts goals & context freshness</p>
+        </div>
+        <div class="step-arrow">►</div>
+        <div class="pipeline-step">
+          <div class="step-num">2</div>
+          <h4>Model Route</h4>
+          <p>Maps query to the optimal API</p>
+        </div>
+        <div class="step-arrow">►</div>
+        <div class="pipeline-step">
+          <div class="step-num">3</div>
+          <h4>Live Research</h4>
+          <p>Queries Wikipedia & aggregates sites</p>
+        </div>
+        <div class="step-arrow">►</div>
+        <div class="pipeline-step">
+          <div class="step-num">4</div>
+          <h4>Verified Result</h4>
+          <p>Appends citations & evidence cards</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING SECTION -->
+    <section id="marketing-pricing" class="marketing-problem-section" style="border-top: 1px solid var(--border-light); padding-top: 60px;">
+      <h2>SaaS Entitlements & Pricing</h2>
+      <div class="mock-grid" style="margin-top: 40px;">
+        <div class="mock-card">
+          <div class="mock-card-meta">Developer Tier</div>
+          <h3>Metered Access</h3>
+          <p>Free. Max 500 Image requests per day. Global 10 RPM rate limits. Basic static knowledge model routing.</p>
+        </div>
+        <div class="mock-card" style="border-color: var(--color-primary);">
+          <div class="mock-card-meta" style="color: var(--color-primary-dim);">Enterprise Tier</div>
+          <h3>Pro Workspace</h3>
+          <p>Coming soon. Complete cross-platform sync, persistent library storage, and custom API connector integrations.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DYNAMIC SYSTEM-AWARE DOWNLOAD SECTION -->
+    <section id="marketing-download" class="marketing-download-section">
+      <h2>Download LUKE Client</h2>
+      <p>Intelligent local performance client for macOS and Windows</p>
+      
+      <div class="download-box">
+        <div id="detected-platform-info" class="detected-platform">
+          Detecting system configuration...
+        </div>
+        <button id="btn-primary-download" class="btn-download-primary">
+          <span class="material-symbols-outlined">download</span>
+          <span id="btn-download-label">Download Client</span>
+        </button>
+      </div>
+
+      <div class="platform-grid">
+        <div class="platform-card">
+          <span class="material-symbols-outlined">desktop_mac</span>
+          <h4>macOS</h4>
+          <p id="mac-download-status" class="status-placeholder">DMG Installer (v0.1.0)</p>
+        </div>
+        <div class="platform-card">
+          <span class="material-symbols-outlined">desktop_windows</span>
+          <h4>Windows</h4>
+          <p id="win-download-status" class="status-placeholder">MSI Installer (v0.1.0)</p>
+        </div>
+        <div class="platform-card">
+          <span class="material-symbols-outlined">phone_iphone</span>
+          <h4>iOS / Android</h4>
+          <p class="status-placeholder">App Store packages coming soon</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="marketing-footer">
+      <p>© 2026 LUKE AI. All rights reserved. Platform builds are governed by MIT / Apache 2.0 third-party agreements.</p>
+    </footer>
   </div>
 
   <script type="module" src="/src/main.ts"></script>
