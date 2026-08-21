@@ -119,3 +119,28 @@ To guarantee a unified brand identity across platforms, the system must separate
 2.  **Secure callback handling**: All post-authentication actions (session retrieval, JWT parsing, IndexedDB session storage initialization) must execute inside a branded, custom loading view that verifies the return code and loads the user workspace cleanly without flashing generic authentication states.
 3.  **Authorized Host boundaries**: The OAuth credentials setup on Google Cloud Console must strictly define authorized Javascript origins and redirect URIs to prevent host hijacking while keeping local dev routes (`http://localhost:5173`) open.
 
+---
+
+## 5. SECURE AI GATEWAY LAYER
+
+To decouple external LLM providers and secure sensitive API keys, the system introduces a server-side gateway middleware:
+
+```text
+  LUKE Client App (Web / Desktop)
+                │
+                ├─► POST /api/chat (Header: Authorization: Bearer JWT)
+                │
+                ▼
+      Secure AI Gateway Proxy
+                │
+                ├─► Step 1: Validates JWT signature via Firebase Public Keys
+                ├─► Step 2: Injects Server-side Environment Keys
+                │
+                ▼
+        AI Model Provider
+```
+
+*   **Token Authentication**: The gateway must verify the signature of the incoming JWT (`Authorization: Bearer <token>`) using Google’s public certificate keys, extracting the user’s authenticated UID safely.
+*   **Abuse Prevention**: Introduce server-side IP validation and user session rate-limiting to prevent request exhaustion attacks.
+
+

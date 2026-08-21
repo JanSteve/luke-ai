@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "server": "node server/index.js",
+    "test": "node --test server/gateway.test.js"
   },
   "dependencies": {
     "firebase": "^10.12.2"

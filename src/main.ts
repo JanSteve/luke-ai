@@ -7,6 +7,7 @@ import {
   User
 } from "./services/firebase";
 import { platform, isTauri } from "./platform";
+import { APIService, Citation, GeneratedAsset } from "./services/api";
 
 // ====================================================
 // APPLICATION SYSTEM STATE
@@ -17,6 +18,7 @@ interface AppState {
   currentRoute: string;
   isSidebarCollapsed: boolean;
   telemetryLatency: number;
+  chatHistory: Array<{ sender: string; content: string }>;
 }
 
 const state: AppState = {
@@ -24,7 +26,8 @@ const state: AppState = {
   isGuest: false,
   currentRoute: "marketing",
   isSidebarCollapsed: false,
-  telemetryLatency: 0
+  telemetryLatency: 0,
+  chatHistory: []
 };
 
 // ====================================================
@@ -98,12 +101,10 @@ function updateTelemetry(ms: number) {
 function setupPlatformIdentity() {
   const currentOS = platform.window.getPlatformName();
   
-  // Update header workspace indicator badge
   if (DOM.clientPlatformBadge) {
     DOM.clientPlatformBadge.textContent = isTauri ? `LUKE ${currentOS}` : "LUKE Web Session";
   }
   
-  // Customize Download Route recommendations
   if (DOM.detectedPlatformInfo && DOM.btnDownloadLabel) {
     if (currentOS === "macOS") {
       DOM.detectedPlatformInfo.textContent = "Detected System: macOS (Apple Silicon / Intel)";
@@ -120,7 +121,6 @@ function setupPlatformIdentity() {
     }
   }
 
-  // Bind main download button handler
   if (DOM.btnPrimaryDownload) {
     DOM.btnPrimaryDownload.addEventListener("click", () => {
       platform.notifications.send("LUKE Download", `Initiated installer build download for ${currentOS}.`);
@@ -136,9 +136,7 @@ function runStartupSequence() {
   setTimeout(() => {
     DOM.startupOverlay.classList.add("hidden");
     
-    // Evaluate if running inside native Tauri shell
     if (isTauri) {
-      // Tauri app skips public landing website by default, going straight to auth
       onAuthStateChanged(auth, (user) => {
         if (user) {
           handleUserAuthenticated(user);
@@ -147,12 +145,10 @@ function runStartupSequence() {
         }
       });
     } else {
-      // Web target runs full SaaS onboarding (Marketing Landing -> Auth -> Workspace)
       onAuthStateChanged(auth, (user) => {
         if (user) {
           handleUserAuthenticated(user);
         } else {
-          // Stay on marketing routes
           const hash = getRouteFromHash() || "marketing";
           navigateToRoute(hash);
         }
@@ -168,7 +164,6 @@ function handleUserAuthenticated(user: User) {
   state.user = user;
   state.isGuest = false;
   
-  // Update Profile UI
   if (DOM.userAvatar && user.photoURL) {
     DOM.userAvatar.src = user.photoURL;
   }
@@ -179,18 +174,13 @@ function handleUserAuthenticated(user: User) {
     DOM.userStatusLabel.textContent = "Verified Account";
   }
   
-  // Personalize Home View Welcome Header
   updateHomeGreeting(user.displayName || "User");
   
-  // Hide marketing website and login screen
   DOM.marketingContainer.classList.add("hidden");
   DOM.marketingNav.classList.add("hidden");
   DOM.authOverlay.classList.add("hidden");
-  
-  // Show workspace container
   DOM.appContainer.classList.remove("hidden");
   
-  // Route to workspace home
   navigateToRoute(getRouteFromHash() === "marketing" || getRouteFromHash() === "download" ? "home" : (getRouteFromHash() || "home"));
 }
 
@@ -198,7 +188,6 @@ function handleGuestMode() {
   state.user = null;
   state.isGuest = true;
   
-  // Set guest profile
   if (DOM.userAvatar) {
     DOM.userAvatar.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="%2364748b"><rect width="32" height="32"/><text y="22" x="8" fill="white" font-family="sans-serif" font-weight="bold" font-size="18">G</text></svg>`;
   }
@@ -209,18 +198,13 @@ function handleGuestMode() {
     DOM.userStatusLabel.textContent = "Guest Session";
   }
   
-  // Update Welcome Greeting
   updateHomeGreeting("");
   
-  // Hide marketing website and login screen
   DOM.marketingContainer.classList.add("hidden");
   DOM.marketingNav.classList.add("hidden");
   DOM.authOverlay.classList.add("hidden");
-  
-  // Show workspace container
   DOM.appContainer.classList.remove("hidden");
   
-  // Route to workspace home
   navigateToRoute("home");
 }
 
@@ -243,14 +227,12 @@ function updateHomeGreeting(name: string) {
 function navigateToRoute(route: string) {
   state.currentRoute = route;
   
-  // Public pages handling
   if (route === "marketing" || route === "download" || !route) {
     const activeRoute = route || "marketing";
     DOM.appContainer.classList.add("hidden");
     DOM.marketingContainer.classList.remove("hidden");
     DOM.marketingNav.classList.remove("hidden");
     
-    // Switch public view panel visibilities
     const heroSec = document.getElementById("marketing-hero");
     const problemSec = document.getElementById("marketing-problem");
     const pricingSec = document.getElementById("marketing-pricing");
@@ -268,7 +250,6 @@ function navigateToRoute(route: string) {
       if (downloadSec) downloadSec.classList.remove("hidden");
     }
     
-    // Switch active navbar link states
     const navLinks = document.querySelectorAll(".nav-link-item");
     navLinks.forEach((link) => {
       const href = link.getAttribute("href");
@@ -285,7 +266,6 @@ function navigateToRoute(route: string) {
     return;
   }
   
-  // Workspace inner views handling
   DOM.navItems.forEach((item) => {
     const linkRoute = item.getAttribute("data-route");
     if (linkRoute === route) {
@@ -321,7 +301,6 @@ function setupRoutingListeners() {
     }
   });
   
-  // Menu navigation items
   DOM.navItems.forEach((item) => {
     item.addEventListener("click", (e) => {
       e.preventDefault();
@@ -332,7 +311,6 @@ function setupRoutingListeners() {
     });
   });
   
-  // Public navbar link clicks
   const publicNavLinks = document.querySelectorAll(".nav-link-item");
   publicNavLinks.forEach((link) => {
     link.addEventListener("click", (e) => {
@@ -344,7 +322,6 @@ function setupRoutingListeners() {
     });
   });
 
-  // Sidebar controls
   DOM.sidebarToggleBtn.addEventListener("click", () => {
     DOM.sidebar.classList.add("collapsed");
     DOM.sidebarExpandBtn.classList.remove("hidden");
@@ -359,9 +336,9 @@ function setupRoutingListeners() {
 }
 
 // ====================================================
-// CHAT INTERACTION & SIMULATOR
+// CHAT RENDERING & STREAMS
 // ====================================================
-function appendMessage(sender: "user" | "assistant", text: string) {
+function createEmptyMessageBubble(sender: "user" | "assistant"): HTMLDivElement {
   const bubble = document.createElement("div");
   bubble.className = `message-bubble ${sender}`;
   
@@ -371,39 +348,152 @@ function appendMessage(sender: "user" | "assistant", text: string) {
   
   const content = document.createElement("div");
   content.className = "message-content";
-  content.textContent = text;
   
   bubble.appendChild(avatar);
   bubble.appendChild(content);
   
   DOM.chatHistory.appendChild(bubble);
   DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
+  return content;
+}
+
+function appendUserMessage(text: string) {
+  const content = createEmptyMessageBubble("user");
+  content.textContent = text;
+  state.chatHistory.push({ sender: "user", content: text });
 }
 
 function simulateAgentExecution(userQuery: string) {
   const startTime = performance.now();
-  appendMessage("user", userQuery);
+  
+  // 1. Append user prompt
+  appendUserMessage(userQuery);
   navigateToRoute("chat");
   
+  // 2. Setup Activity progress card
   const activityTracker = document.querySelector(".activity-card") as HTMLElement;
-  if (activityTracker) {
+  const activityList = document.querySelector(".activity-list") as HTMLDivElement;
+  
+  if (activityTracker && activityList) {
     activityTracker.style.display = "block";
+    activityList.innerHTML = `
+      <div class="activity-item running">
+        <span class="material-symbols-outlined status-icon">sync</span>
+        <span id="activity-status-label">Routing intent...</span>
+      </div>
+    `;
   }
   
-  setTimeout(() => {
-    const endTime = performance.now();
-    const duration = Math.round(endTime - startTime + 120);
-    updateTelemetry(duration);
-    
-    appendMessage(
-      "assistant",
-      `Intent registered: "${userQuery}".\n\nI have received your command. Because the backend integration systems (Model Router, Skills, and Connectors) are scheduled to come online in a future LUKE update, I will keep this intent locally in-memory for now. Let me know if you would like to run another simulation.`
-    );
-    
-    if (activityTracker) {
-      activityTracker.style.display = "none";
-    }
-  }, 1800);
+  // 3. Create placeholder bubble for assistant response
+  const assistantBubbleContent = createEmptyMessageBubble("assistant");
+  
+  // 4. Dispatch live stream request to backend server
+  APIService.streamChat(
+    userQuery,
+    state.chatHistory.slice(0, -1), // Exclude the user prompt we just appended
+    state.isGuest,
+    {
+      onRoute(intent: string) {
+        console.log(`[API Stream]: Mapped route: ${intent}`);
+      },
+      onStatus(statusText: string) {
+        const label = document.getElementById("activity-status-label");
+        if (label) {
+          label.textContent = statusText;
+        }
+      },
+      onToken(token: string) {
+        assistantBubbleContent.textContent += token;
+        DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
+      },
+      onCitations(citationsList: Citation[]) {
+        // Render citations list at bottom of content
+        const citContainer = document.createElement("div");
+        citContainer.style.marginTop = "12px";
+        citContainer.style.borderTop = "1px solid var(--border-light)";
+        citContainer.style.paddingTop = "8px";
+        
+        const title = document.createElement("h5");
+        title.textContent = "Sources cited:";
+        title.style.fontSize = "0.8rem";
+        title.style.color = "var(--text-title)";
+        title.style.marginBottom = "4px";
+        citContainer.appendChild(title);
+        
+        citationsList.forEach(cit => {
+          const item = document.createElement("a");
+          item.href = cit.url;
+          item.target = "_blank";
+          item.textContent = `[${cit.index}] ${cit.title}`;
+          item.style.display = "block";
+          item.style.fontSize = "0.78rem";
+          item.style.color = "var(--color-primary-dim)";
+          citContainer.appendChild(item);
+        });
+        
+        assistantBubbleContent.appendChild(citContainer);
+        DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
+      },
+      onAsset(asset: GeneratedAsset) {
+        // Render generated image asset
+        const assetFrame = document.createElement("div");
+        assetFrame.style.marginTop = "12px";
+        assetFrame.style.borderRadius = "12px";
+        assetFrame.style.border = "1px solid var(--border-medium)";
+        assetFrame.style.overflow = "hidden";
+        assetFrame.style.backgroundColor = "rgba(0, 0, 0, 0.2)";
+        assetFrame.style.maxWidth = "320px";
+        
+        const img = document.createElement("img");
+        img.src = asset.url;
+        img.style.width = "100%";
+        img.style.display = "block";
+        assetFrame.appendChild(img);
+        
+        // Control actions
+        const controlBar = document.createElement("div");
+        controlBar.style.padding = "8px";
+        controlBar.style.display = "flex";
+        controlBar.style.justifyContent = "space-between";
+        controlBar.style.borderTop = "1px solid var(--border-light)";
+        
+        const dlBtn = document.createElement("button");
+        dlBtn.className = "control-btn";
+        dlBtn.innerHTML = `<span class="material-symbols-outlined">download</span><span>Save</span>`;
+        dlBtn.addEventListener("click", () => {
+          const dlLink = document.createElement("a");
+          dlLink.href = asset.url;
+          dlLink.download = `luke-asset-${asset.id}.jpg`;
+          dlLink.click();
+        });
+        controlBar.appendChild(dlBtn);
+        
+        assetFrame.appendChild(controlBar);
+        assistantBubbleContent.appendChild(assetFrame);
+        DOM.chatHistory.scrollTop = DOM.chatHistory.scrollHeight;
+      },
+      onError(errText: string) {
+        assistantBubbleContent.textContent = errText;
+        assistantBubbleContent.style.color = "var(--color-error)";
+        if (activityTracker) {
+          activityTracker.style.display = "none";
+        }
+      },
+      onComplete() {
+        // Update history cache
+        state.chatHistory.push({ sender: "assistant", content: assistantBubbleContent.textContent || "" });
+        
+        // Log telemetry timings
+        const endTime = performance.now();
+        const duration = Math.round(endTime - startTime);
+        updateTelemetry(duration);
+        
+        if (activityTracker) {
+          activityTracker.style.display = "none";
+        }
+      }
+    } as any
+  );
 }
 
 function setupInteractionListeners() {
@@ -456,7 +546,6 @@ function init() {
   setupRoutingListeners();
   setupInteractionListeners();
   
-  // Sign-in display buttons
   if (DOM.btnNavSignin) {
     DOMNavNavShowSignin(DOM.btnNavSignin);
   }
@@ -469,7 +558,6 @@ function init() {
       state.user = null;
       state.isGuest = false;
       
-      // Return to public landing
       DOM.appContainer.classList.add("hidden");
       DOM.marketingContainer.classList.remove("hidden");
       DOM.marketingNav.classList.remove("hidden");
@@ -477,14 +565,12 @@ function init() {
     });
   });
   
-  // Auth back button
   if (DOM.btnAuthBack) {
     DOM.btnAuthBack.addEventListener("click", () => {
       DOM.authOverlay.classList.add("hidden");
     });
   }
 
-  // Google sign in click
   DOM.btnGoogleLogin.addEventListener("click", () => {
     signInWithPopup(auth, googleProvider)
       .then((result) => {
@@ -495,7 +581,6 @@ function init() {
       });
   });
   
-  // Guest login click
   DOM.btnGuestLogin.addEventListener("click", () => {
     handleGuestMode();
   });
@@ -503,7 +588,6 @@ function init() {
   runStartupSequence();
 }
 
-// Helper to trigger sign-in dialog
 function DOMNavNavShowSignin(element: HTMLButtonElement) {
   element.addEventListener("click", () => {
     DOM.authOverlay.classList.remove("hidden");

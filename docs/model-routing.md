@@ -82,3 +82,19 @@ Render Base64 image   Activate Fallback
 *   **Try Gemini First**: The image router dispatches the request to the `gemini-2.5-flash-image` API using the Google developer key.
 *   **Bypass / Fallback**: If Gemini fails (returning a `429` rate limit or `400` quota limit/`limit: 0` error), the router catches the exception and falls back to **Pollinations AI** text-to-image API.
 *   **Consistent Output Interface**: Both providers return raw image payloads, which are rendered inside glassmorphic cards with inline one-click download buttons.
+
+---
+
+## 3. OPENROUTER & RESILIENT MODEL ROUTING
+
+The model router handles text completions by dynamically selecting the best-fit model from OpenRouter based on request parameters:
+
+| Request Profile | Target OpenRouter Model | Backup / Fallback Model | Rationale |
+| :--- | :--- | :--- | :--- |
+| **Simple chat** | `google/gemma-2-9b-it:free` | `meta-llama/llama-3-8b-instruct:free` | Low latency, zero cost. |
+| **Complex reasoning** | `meta-llama/llama-3.3-70b-instruct` | `mistralai/mixtral-8x7b-instruct` | High parameters for complex plans. |
+| **Long Document context** | `google/gemini-2.5-flash` | `meta-llama/llama-3.1-8b-instruct` | High context window support. |
+| **Code Generation** | `qwen/qwen-2.5-coder-32b-instruct` | `meta-llama/llama-3.1-70b-instruct` | Specialized code tokens. |
+
+*   **Self-Healing Fallbacks**: If the primary OpenRouter model times out or returns a `429` rate limit error, the router catches the error, registers the fallback in diagnostics, and resubmits the request to the designated backup model. The user is notified of the routing shift via a status tag.
+

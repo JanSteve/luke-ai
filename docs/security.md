@@ -60,3 +60,19 @@ To present a professional, MNC-grade user experience, all authentication layers 
 *   **Redirect Domain Matching**: To hide internal Firebase project IDs (like `luke-ai-69270`), configure a custom domain redirect in Firebase (e.g., `auth.lukeai.com` or `lukeai.com`) to mask the Firebase auth handler during popup operations.
 *   **OAuth Consent Verification**: Complete the Google Cloud OAuth Consent Screen verification process to remove the "Google hasn't verified this app" browser warning screen for users.
 
+---
+
+## 5. SECURITY BY DESIGN & ACCESS PROTOCOLS
+
+### 1. Server-Side Token Verification
+The gateway server must reject any requests that do not carry a valid JWT signature.
+*   The client app sends the token in the headers: `Authorization: Bearer <ID_TOKEN>`.
+*   The server decodes and validates the token signature using Google’s public certificate keys, extracting the user’s authenticated UID (`user.uid`).
+*   **Zero Trust**: Never trust client-submitted user IDs or quota variables sent inside request payloads.
+
+### 2. CORS Policy Boundaries
+To prevent cross-origin data leaks, the server-side API gateway restricts CORS headers:
+*   In development: Allows origins matching `http://localhost:5173` (Vite) and `tauri://localhost`.
+*   In production: Strictly restricts origins to `app.luke.ai` or your verified GitHub Pages domain (`janstevedaniel.github.io`).
+
+

@@ -59,3 +59,26 @@ When a live research session is initiated, the orchestrator performs the followi
     *   Original URL
     *   Extracted Text Quote (evidence verification)
     *   Trust Score metrics
+
+---
+
+## 3. FRESHNESS CLASSIFIER POLICIES
+
+To prevent unnecessary web scrapings, the router classifies input query freshness:
+
+| Freshness Level | Trigger Query Examples | Research Action |
+| :--- | :--- | :--- |
+| **STATIC** | "What is recursion?" / "Code a bubble sort in Rust" | Skip search. Use static model weights. |
+| **LOW-FRESHNESS** | "Best frontend web frameworks" / "How does Tauri work?" | Check local database cache before searching. |
+| **RECENT** | "Latest releases from Google this month" | Fetch top 3 candidate sources, scrape and parse summaries. |
+| **LIVE** | "What's happening today in tech?" | Perform concurrent web queries and extract real-time live feeds. |
+
+---
+
+## 4. DEDUPLICATION & SELECTION PIPELINE
+
+1.  **Query planning**: Generate 2-3 distinct search terms from the user query.
+2.  **Deduplication**: Match result URLs and strip duplicates. Filter out low-value advertisement domains.
+3.  **Candidate Extraction**: Fetch paragraph-level texts of the top 3 target pages. Keep sections under 1500 characters.
+4.  **Rank Evidence**: Rank chunks based on TF-IDF term overlaps matching the original query.
+
